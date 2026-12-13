@@ -3,5 +3,6 @@
   "render_readme": true,
   "homeassistant": "2024.7.0",
   "content_in_root": false,
-  "zip_release": false
+  "zip_release": true,
+  "filename": "home_organizer.zip"
 }

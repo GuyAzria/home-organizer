@@ -12,13 +12,15 @@
 # FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 # more details. <https://www.gnu.org/licenses/>.
 #
+# // [MODIFIED v2026.11.10 | 2026-11-10] Purpose: local OpenAI-compatible
+# // calls send reasoning_effort "none", so a thinking model (gemma4, qwen3)
+# // answers directly instead of reasoning first - on a CPU or integrated GPU
+# // that reasoning cost most of a minute per call. A server that rejects the
+# // field is asked once more without it. Cloud calls are unchanged.
 # // [MODIFIED v2026.10.21 | 2026-10-21] Purpose: the cloud model used when
 # // the model field is left empty is gemini-3.5-flash-lite instead of
 # // gemini-3.5-flash. The v10.0.0 entry below is kept on purpose although it
 # // is the third: it records why the key travels in a header (RULE 28).
-# // [MODIFIED v2026.10.18 | 2026-10-18] Purpose: the cloud model used when
-# // the model field is left empty is now gemini-3.5-flash, replacing
-# // gemini-3.1-flash-lite-preview. See cloud_model in async_smart_router.
 # // [MODIFIED v10.0.0 | 2026-08-23] Purpose: SECURITY HARDENING (HACS review).
 # // The Gemini API key no longer travels in the request URL; it is sent in
 # // the x-goog-api-key header instead. In addition every error string that
@@ -95,8 +97,13 @@ def _scrub_secrets(text, *secrets):
 # ==========================================
 async def async_universal_ai_router(hass, provider, base_url, api_key, model,
                                     prompt, image_data=None,
-                                    mime_type="image/jpeg"):
-    """Single low-level call to whichever AI provider is selected."""
+                                    mime_type="image/jpeg", *, local=False):
+    """Single low-level call to whichever AI provider is selected.
+
+    local=True marks a call to the user's own OpenAI-compatible server
+    (Ollama, LM Studio). It is keyword-only and defaults to False, so a caller
+    that says nothing gets exactly the request it always got (RULE 33a.3).
+    """
     session = async_get_clientsession(hass)
     try:
         # [MODIFIED v2026.9.8] image_data may now be a list.
@@ -184,18 +191,45 @@ async def async_universal_ai_router(hass, provider, base_url, api_key, model,
                 "model": model,
                 "messages": [{"role": "user", "content": content}],
             }
-            async with session.post(endpoint, headers=headers, json=payload,
-                                    timeout=ClientTimeout(total=90)) as resp:
-                if resp.status != 200:
-                    body = _scrub_secrets(await resp.text(), api_key)
-                    return None, f"OpenAI/Local API Error {resp.status}: {body}"
-                res = await resp.json()
-                text = (
-                    res.get("choices", [{}])[0]
-                    .get("message", {})
-                    .get("content", "")
-                )
-                return text, None
+            # [ADDED v2026.11.10] Thinking off, for LOCAL servers only.
+            #
+            # A thinking model served by Ollama (gemma4, qwen3) reasons before
+            # every answer unless the request says otherwise, and on this
+            # endpoint reasoning_effort is the only way to say it. On a CPU or
+            # an integrated GPU that reasoning was most of the wait: the intent
+            # classifier's one-word answer took 52 s with it and 4 s without,
+            # and one chat question makes two or three calls in a row.
+            #
+            # Local only, because OpenAI's own older models reject the field.
+            # gpt-oss cannot switch its reasoning off; Ollama accepts "none"
+            # for it and keeps the model's default level, as before.
+            #
+            # A local server that refuses the field (HTTP 400/422) is asked
+            # once more without it, so a setup that worked before this change
+            # keeps working. The field is removed before the second pass, so
+            # there are at most two passes.
+            if local:
+                payload["reasoning_effort"] = "none"
+            while True:
+                async with session.post(endpoint, headers=headers, json=payload,
+                                        timeout=ClientTimeout(total=90)) as resp:
+                    if resp.status in (400, 422) and "reasoning_effort" in payload:
+                        del payload["reasoning_effort"]
+                        _LOGGER.debug(
+                            "Local AI server rejected reasoning_effort "
+                            "(HTTP %s); retrying without it.", resp.status,
+                        )
+                        continue
+                    if resp.status != 200:
+                        body = _scrub_secrets(await resp.text(), api_key)
+                        return None, f"OpenAI/Local API Error {resp.status}: {body}"
+                    res = await resp.json()
+                    text = (
+                        res.get("choices", [{}])[0]
+                        .get("message", {})
+                        .get("content", "")
+                    )
+                    return text, None
 
         elif provider == PROVIDER_CLAUDE:
             url = "https://api.anthropic.com/v1/messages"
@@ -356,7 +390,7 @@ async def async_smart_router(hass, entry: ConfigEntry, prompt: str,
         )
         return await async_universal_ai_router(
             hass, PROVIDER_OPENAI, local_url, local_key, chosen_local_model,
-            prompt, image_data, mime_type,
+            prompt, image_data, mime_type, local=True,
         )
 
     elif mode == MODE_CLOUD_ONLY:
@@ -392,7 +426,7 @@ async def async_smart_router(hass, entry: ConfigEntry, prompt: str,
             )
             return await async_universal_ai_router(
                 hass, PROVIDER_OPENAI, local_url, local_key, local_model,
-                prompt, None, mime_type,
+                prompt, None, mime_type, local=True,
             )
 
 

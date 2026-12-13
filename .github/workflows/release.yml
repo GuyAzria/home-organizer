@@ -1,0 +1,47 @@
+# [ADDED v2026.12.13 | 2026-12-13] Purpose: attach home_organizer.zip to every
+# published GitHub Release, so HACS installs from the asset (hacs.json
+# zip_release) and shows a download count for the integration.
+#
+# HACS reads hacs.json from the release TAG and downloads
+# releases/download/<tag>/home_organizer.zip with no fallback: a release
+# without this asset cannot be installed. If this job fails, fix it and re-run
+# it from the Actions tab before the release is announced.
+name: Package and Upload Release ZIP
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the released commit
+        uses: actions/checkout@v4
+
+      # git archive packs exactly the files tracked at the tag - the same set
+      # HACS downloaded before zip_release - so __pycache__, .ruff_cache or any
+      # other local artifact can never be shipped. Archiving the tree path
+      # keeps the archive flat: manifest.json sits at the root, which is what
+      # HACS extracts into custom_components/home_organizer/.
+      - name: Package integration ZIP
+        run: |
+          ZIP_PATH="${RUNNER_TEMP}/home_organizer.zip"
+          git archive --format=zip -o "${ZIP_PATH}" HEAD:custom_components/home_organizer
+          unzip -l "${ZIP_PATH}"
+          if ! unzip -Z1 "${ZIP_PATH}" | grep -qx 'manifest.json'; then
+            echo "::error::manifest.json is not at the archive root"
+            exit 1
+          fi
+
+      # The tag name goes through env, not ${{ }} inside the script, so it is
+      # never parsed as shell code. --clobber makes a re-run replace the asset.
+      - name: Upload ZIP to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" "${RUNNER_TEMP}/home_organizer.zip" --clobber

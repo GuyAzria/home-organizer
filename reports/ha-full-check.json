@@ -4,9 +4,9 @@
     "domain": "home_organizer",
     "python_files": 37,
     "javascript_files": 24,
-    "python_lines": 25867,
+    "python_lines": 25901,
     "integration_path": "custom_components\\home_organizer",
-    "project_functions_indexed": 496
+    "project_functions_indexed": 470
   },
   "checks": [
     {
