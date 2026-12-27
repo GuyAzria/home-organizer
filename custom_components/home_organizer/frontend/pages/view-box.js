@@ -98,8 +98,8 @@
 //   such row and drops back to it - the guard written for a box deleted in
 //   another session answers this case too.
 
-import { ICONS } from '../organizer-icon.js?v=10.11.122';
-import { escapeHtml } from '../organizer-utils.js?v=10.11.122';
+import { ICONS } from '../organizer-icon.js?v=10.11.123';
+import { escapeHtml } from '../organizer-utils.js?v=10.11.123';
 
 // The canonical box types, in English.
 //

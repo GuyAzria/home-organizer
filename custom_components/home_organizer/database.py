@@ -12,6 +12,24 @@
 # FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 # more details. <https://www.gnu.org/licenses/>.
 #
+# // [MODIFIED v2026.12.27 | 2026-12-14] Purpose: the expiry list on the
+# // dashboard - and the Expiring soon card in Home Assistant, which reads
+# // it - carries each item's own picture and an exact count.
+# //
+# // async_get_dashboard_data sent the rows with no image_path or
+# // icon_spec, so a card could only show the category's emoji: a whole
+# // fridge of apples. The rows now go through _item_icon_fields like every
+# // other item row. expiring_counts says how many there are, expired and
+# // in all, because the list stops at 60 and its length was being read as
+# // the count. The list is ordered what-expires-next first, then the most
+# // recently expired, so the cap drops what went off longest ago and never
+# // the things still worth using. Read only; nothing is written.
+# //
+# // 2026-12-15, same release: an item can be taken off the shopping list
+# // without being bought or deleted. New column items.shop_dismissed (added,
+# // 0 for every existing row), the ho_shop_dismiss_clear trigger that lowers
+# // it when the item is restocked, async_set_shopping_dismissed to set and
+# // clear it, and the shopping-list query leaves such items out.
 # // [FIXED v2026.10.14 | 2026-10-14] Purpose: a receipt with no date on it
 # // was in no period of the receipts tab.
 # //
@@ -37,21 +55,6 @@
 # // that day as the receipt's date, to be confirmed with one tap.
 # // _scan_day converts it with dt_util; registered on the connection as
 # // ho_scan_day, it is what the period, the label and the order all use.
-# // [FIXED v2026.10.13 | 2026-10-13] Purpose: a receipt kept in /media has
-# // an address. _path_to_browser_url knew only /config/www, so once the
-# // receipts follow the storage choice a receipt in /media would have had
-# // no URL and could not be opened. It now tries each folder setup serves
-# // (storage.served_roots) with the same containment test, and keeps
-# // /config/www in the list, so a receipt saved there before a move to
-# // /media stays viewable. A path in none of them still has no URL.
-# //
-# // Same day: the images folder is made through storage.ready_dir_sync -
-# // async_init_db, and _write_receipt_file_sync when it writes a dish photo
-# // - which refuses to make it in place of a network folder that is not
-# // connected. And the receipts may follow the images there:
-# // async_store_receipt_file passes receipts_mount, and
-# // async_move_receipt_files moves the existing ones - each file copied, its
-# // row re-pointed only onto a copy of the same size, nothing deleted.
 
 import json
 import logging
@@ -159,6 +162,20 @@ async def async_init_db(hass):
                 existing_cols = [col[1] for col in await cursor.fetchall()]
             
             needed_cols = {
+                # [ADDED v2026.12.27] Taken off the shopping list by the user,
+                # without being bought and without being deleted.
+                #
+                # The shopping list is not a list of its own: it is every item
+                # whose quantity is 0. "I don't need it this time" therefore
+                # needs a mark of its own, and this is it. It lasts only while
+                # the item is out of stock - the ho_shop_dismiss_clear trigger
+                # below lowers it the moment the quantity goes above 0, so the
+                # next time the item runs out it is back on the list by
+                # itself, whichever of the many writers restocked it.
+                #
+                # Purely additive: every existing row gets 0 and its place on
+                # the list is unchanged (RULE 5, RULE 25).
+                'shop_dismissed': "INTEGER DEFAULT 0",
                 'type': "TEXT DEFAULT 'item'",
                 'quantity': "INTEGER DEFAULT 1",
                 'order_qty': "INTEGER DEFAULT 1",
@@ -282,6 +299,26 @@ async def async_init_db(hass):
                         await db.execute(f"ALTER TABLE items ADD COLUMN {col} {dtype}")
                     except Exception:
                         pass
+
+            # [ADDED v2026.12.27] A dismissal ends when the item is restocked.
+            #
+            # In the database rather than in the code, because the quantity
+            # is written from a dozen places - the shopping tick, +/-, receipt
+            # approval, the assistants, barcode scans - and one of them
+            # forgetting would leave an item off the list for ever. Created
+            # after the column it reads; IF NOT EXISTS makes every later start
+            # a no-op. The inner UPDATE does not touch quantity, so the trigger
+            # cannot fire itself.
+            try:
+                await db.execute(
+                    "CREATE TRIGGER IF NOT EXISTS ho_shop_dismiss_clear "
+                    "AFTER UPDATE OF quantity ON items "
+                    "WHEN NEW.quantity > 0 AND COALESCE(NEW.shop_dismissed, 0) != 0 "
+                    "BEGIN "
+                    "  UPDATE items SET shop_dismissed = 0 WHERE id = NEW.id; "
+                    "END")
+            except Exception as trig_err:
+                _LOGGER.error("Shopping-list dismissal trigger not created: %s", trig_err)
 
             await db.execute('''
                 CREATE TABLE IF NOT EXISTS barcode_history (
@@ -1933,6 +1970,7 @@ async def async_get_dashboard_data(hass, year=None, expiry_days=30,
     marked so it can be drawn apart from the other eleven.
     """
     out = {
+        "expiring_counts": {"total": 0, "expired": 0},
         "spend": [], "year_months": [], "years": [],
         "expiring": [], "counts": {}, "month": "", "year": 0,
         "price_watch": [], "uncounted": [], "undated": 0,
@@ -2205,21 +2243,54 @@ async def async_get_dashboard_data(hass, year=None, expiry_days=30,
             # 4. Running out. The only part of this screen that asks for
             #    something to be done today, so it carries the location -
             #    knowing the yoghurt expires is no use without the shelf.
+            #
+            #    [MODIFIED v2026.12.27] ONE query gives the list and the
+            #    count, so the two can never describe different sets.
+            #
+            #    The count, exactly: the list stops at 60 rows, so its length
+            #    is not a count - a house with 75 things past their date was
+            #    told 60. The window aggregates (OVER ()) are taken over every
+            #    matching row before LIMIT applies. An empty result has no row
+            #    to carry them, and the defaults in `out` stand.
+            #
+            #    The order: what expires NEXT first, then what expired most
+            #    recently, so the cap drops only the things that went off
+            #    longest ago - never what is still worth using. In date order
+            #    alone, a house with sixty old items listed none of the ones
+            #    expiring this week.
+            #
+            #    image_path and icon_spec are read so a row can show the
+            #    item's own picture, built by the same helper as every other
+            #    item row (_item_icon_fields). The raw path is not sent on.
+            today_text = today.strftime("%Y-%m-%d")
+            url_prefix = hass.data.get(DOMAIN, {}).get("config", {}).get(
+                "url_prefix", f"/local/{IMG_DIR}")
             async with db.execute(
                 "SELECT id, name, expiry_date, quantity, category, "
-                "       level_1, level_2, level_3 "
+                "       image_path, icon_spec, "
+                "       level_1, level_2, level_3, "
+                "       COUNT(*) OVER () AS n_total, "
+                "       SUM(CASE WHEN expiry_date < ? THEN 1 ELSE 0 END) "
+                "           OVER () AS n_expired "
                 "FROM items "
                 "WHERE type = 'item' AND expiry_date IS NOT NULL "
                 "  AND TRIM(expiry_date) != '' AND expiry_date <= ? "
-                "ORDER BY expiry_date ASC LIMIT 60",
-                (horizon,),
+                "ORDER BY CASE WHEN expiry_date < ? THEN 1 ELSE 0 END, "
+                "         CASE WHEN expiry_date < ? THEN expiry_date END DESC, "
+                "         expiry_date ASC LIMIT 60",
+                (today_text, horizon, today_text, today_text),
             ) as cur:
                 for r in await cur.fetchall():
                     row = dict(r)
+                    out["expiring_counts"] = {
+                        "total": int(row.pop("n_total", 0) or 0),
+                        "expired": int(row.pop("n_expired", 0) or 0)}
                     parts = [_clean_level(row.get(f"level_{i}")) for i in range(1, 4)]
                     row["location"] = " / ".join(p for p in parts if p and p.strip())
                     for i in range(1, 4):
                         row.pop(f"level_{i}", None)
+                    row["img"], row["icon_spec"] = _item_icon_fields(row, url_prefix)
+                    row.pop("image_path", None)
                     out["expiring"].append(row)
 
             # 5. The tiles.
@@ -4590,7 +4661,10 @@ async def async_get_view_data(hass, path_parts, query, date_filter, is_shopping,
                 }
 
             if is_shopping:
-                async with db.execute("SELECT * FROM items WHERE quantity = 0 AND type='item' ORDER BY level_2 ASC, level_3 ASC") as cursor:
+                # [MODIFIED v2026.12.27] Not what the user took off the list
+                # (shop_dismissed). The same condition is in every reader of
+                # the list - the shopping assistant's tools included.
+                async with db.execute("SELECT * FROM items WHERE quantity = 0 AND type='item' AND COALESCE(shop_dismissed, 0) = 0 ORDER BY level_2 ASC, level_3 ASC") as cursor:
                     for r_dict in await cursor.fetchall():
                         r_dict = dict(r_dict)
                         fp = [r_dict.get(f"level_{i}") for i in range(1, 11) if r_dict.get(f"level_{i}")]
@@ -5146,6 +5220,44 @@ async def async_set_item_icon(hass, item_id, icon_spec_json):
     except Exception as err:
         _LOGGER.error("Storing an item icon failed: %s", err)
         return False
+
+
+async def async_set_shopping_dismissed(hass, item_ids, dismissed):
+    """Take items off the shopping list, or put them back. Returns the ids
+    that actually changed; raises when the database cannot be written.
+
+    [ADDED v2026.12.27] Writes ONE column, shop_dismissed - never the
+    quantity, the order quantity or anything else on the row, so an item
+    taken off the list is exactly the item it was: still in its place,
+    still out of stock (RULE 5, RULE 33a.8).
+
+    Only a row that is really on the list can leave it (an item, quantity 0,
+    not already off), and only a row that is off can come back. Anything
+    else - an unknown id, a box, an item restocked a moment ago - is left
+    alone and simply not reported, so the caller learns what HAPPENED rather
+    than what it asked for (RULE 10). One statement per id, one transaction:
+    every id is bound, never spliced into the SQL.
+    """
+    changed = []
+    db_path = get_db_path(hass)
+    async with aiosqlite.connect(db_path, timeout=10.0) as db:
+        for item_id in item_ids:
+            if dismissed:
+                cursor = await db.execute(
+                    "UPDATE items SET shop_dismissed = 1 "
+                    "WHERE id = ? AND type = 'item' AND quantity = 0 "
+                    "  AND COALESCE(shop_dismissed, 0) = 0",
+                    (item_id,))
+            else:
+                cursor = await db.execute(
+                    "UPDATE items SET shop_dismissed = 0 "
+                    "WHERE id = ? AND type = 'item' "
+                    "  AND COALESCE(shop_dismissed, 0) != 0",
+                    (item_id,))
+            if cursor.rowcount > 0:
+                changed.append(item_id)
+        await db.commit()
+    return changed
 
 
 async def async_store_recipe_photo(hass, image_b64, mime_type="image/jpeg"):

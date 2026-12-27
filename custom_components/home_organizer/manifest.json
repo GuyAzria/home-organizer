@@ -1,6 +1,11 @@
 {
   "domain": "home_organizer",
   "name": "Home Organizer",
+  "categories": [
+    "productivity_information",
+    "finance",
+    "ai_voice"
+  ],
   "codeowners": [
     "@GuyAzria"
   ],
@@ -16,5 +21,5 @@
   "requirements": [
     "aiosqlite==0.20.0"
   ],
-  "version": "2026.12.13"
+  "version": "2026.12.27"
 }

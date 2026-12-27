@@ -11,6 +11,16 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [ADDED v2026.12.27 | 2026-12-13] Purpose: "Dashboard cards" in the gear
+//   menu, which opens the screen that puts a Home Organizer card on a Home
+//   Assistant dashboard (pages/view-cards.js). The item icon's rules are
+//   linked from their own file, item-icon.css, which the cards load too;
+//   and the share text takes its category emoji from organizer-utils.js,
+//   where the cards read the same table (RULE 33d).
+//
+//   2026-12-15, same release: initUI no longer saves a guessed language.
+//   With none picked yet, parseCSV decides it from Home Assistant's
+//   (organizer-state.js) - the guess saved here was overwritten there anyway.
 // [FIXED v2026.10.22 | 2026-10-22] Purpose: a key missing from
 //   translations.csv shows its English default instead of the key itself.
 //
@@ -22,14 +32,9 @@
 //   zone with no row is shown by the name the user gave it - the default
 //   those calls pass - instead of that name with underscores turned to
 //   spaces.
-// [MODIFIED v2026.10.21 | 2026-10-21] Purpose: the HO_Mind_AI guide's Device
-//   ID step points at the app's phone dropdown and Load household
-//   instead of copying 32 characters out of a desktop address bar - the
-//   app now reads the phones from GET /api/home_organizer/phones. The
-//   hint is the second key of this guide in translations.csv.
 
-import { ICONS } from './organizer-icon.js?v=10.11.122';
-import { escapeHtml } from './organizer-utils.js?v=10.11.122';
+import { ICONS } from './organizer-icon.js?v=10.11.123';
+import { escapeHtml, categoryEmoji, SUB_CATEGORY_EMOJI } from './organizer-utils.js?v=10.11.123';
 
 const UPLOAD_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>';
 const MENU_SVG   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg>';
@@ -63,16 +68,10 @@ export const UIMixin = (Base) => class extends Base {
       return;
     }
 
-    const CAT_EMOJI = {
-      "Food & Groceries": "🍎", "Personal Care & Pharmacy": "💊", "Cleaning Supplies": "🧽", "Home Maintenance": "🔧", "Textiles & Bedding": "🛏️", "Clothing": "👕", "Footwear": "👟", "Bags & Accessories": "👜", "Electronics & Tech": "📱", "Baby & Kids": "👶", "Pet Supplies": "🐾", "Outdoor & Garden": "🌳", "Sports & Hobbies": "⚽", "Office & Stationery": "✏️",
-      "Food": "🍎", "Cleaning": "🧽", "Tools": "🔧", "Electronics": "📱", "Kitchenware": "🍳", "Home Textiles": "🛏️", "Baby Supplies": "👶", "Toys": "🧸", "Outdoor": "🌳", "Fitness Gear": "⚽", "Toiletries": "🧴", "Pharmacy": "💊", "General Supplies": "📦", "Home Office Supplies": "✏️", "Entertainment": "🎮", "First Aid": "🩹"
-    };
-    const SUB_EMOJI = {
-      "Dairy & Eggs": "🥛", "Meat & Poultry": "🍗", "Fish & Seafood": "🐟", "Vegetables": "🥦", "Fruits": "🍓", "Pantry & Dry Goods": "🍚", "Carbs & Pasta": "🍝", "Legumes": "🫘", "Spices & Herbs": "🌿", "Baking Goods": "🧁", "Sauces & Condiments": "🍯", "Spreads": "🥜", "Canned Goods": "🥫", "Bread & Bakery": "🍞", "Beverages": "🥤", "Snacks & Sweets": "🍪"
-    };
-
-    const getCatEmoji = c => CAT_EMOJI[c] || "📦";
-    const getSubEmoji = s => SUB_EMOJI[s] ? `${SUB_EMOJI[s]} ` : "";
+    // [MODIFIED v2026.12.27] The tables live in organizer-utils.js, shared
+    // with the dashboard cards (RULE 33d).
+    const getCatEmoji = categoryEmoji;
+    const getSubEmoji = s => SUB_CATEGORY_EMOJI[s] ? `${SUB_CATEGORY_EMOJI[s]} ` : "";
 
     let text = `🛒 *${this._t('shopping_list', 'Shopping List')}* 🛒\n\n`;
     const grouped = {};
@@ -150,6 +149,9 @@ export const UIMixin = (Base) => class extends Base {
 
     this.shadowRoot.innerHTML = `
       <link rel="stylesheet" href="/home_organizer_static/organizer-panel.css?v=${timestamp}">
+      <!-- [ADDED v2026.12.27] The drawn item icon, in a file the dashboard
+           cards load as well. -->
+      <link rel="stylesheet" href="/home_organizer_static/item-icon.css?v=${timestamp}">
       <link rel="stylesheet" href="/home_organizer_static/pages/stylist.css?v=${timestamp}">
       <link rel="stylesheet" href="/home_organizer_static/pages/barcode.css?v=${timestamp}">
       <link rel="stylesheet" href="/home_organizer_static/pages/inventory.css?v=${timestamp}">
@@ -336,6 +338,10 @@ export const UIMixin = (Base) => class extends Base {
                        until the first time anyone opened the wizard. -->
                   <div class="dropdown-item" onclick="event.stopPropagation();this.getRootNode().host.openLocationsWizard()">${ICONS.wand} <span id="lbl-wizard">Locations wizard</span></div>
                   <div class="dropdown-item" onclick="event.stopPropagation();this.getRootNode().host.openCategoriesScreen()">${ICONS.tag} <span id="lbl-cats">Categories</span></div>
+                  <!-- [ADDED v2026.12.27] Home Organizer cards for a Home Assistant
+                       dashboard. An overlay, like the categories: a card, a
+                       dashboard and a view do not fit in this dropdown. -->
+                  <div class="dropdown-item" onclick="event.stopPropagation();this.getRootNode().host.openCardsScreen()">${ICONS.dashboard} <span id="lbl-dash-cards">Dashboard cards</span></div>
                   <div class="dropdown-item" onclick="event.stopPropagation();this.getRootNode().host.showAbout()">${INFO_SVG} <span id="lbl-about">About</span></div>
                   <div style="height:1px;background:var(--border-light);margin:8px 0;width:100%;"></div>
                   <div class="dropdown-item" id="btn-setup-ext-app"><span id="lbl-ext-menu">📱 HO_Mind_AI</span></div>
@@ -640,10 +646,12 @@ export const UIMixin = (Base) => class extends Base {
       <input type="file" id="universal-file-upload" accept="image/*,application/pdf" style="display:none">
     `;
 
+    // [FIXED v2026.12.27] The first paint's direction only, for the moment
+    // before translations.csv is in. Nothing is saved here: with no language
+    // picked yet, parseCSV decides it from Home Assistant's.
     let currentLang = localStorage.getItem('home_organizer_lang');
     if (!currentLang && this._hass) {
       currentLang = this._hass.language === 'he' ? 'he' : 'en';
-      localStorage.setItem('home_organizer_lang', currentLang);
     }
     if (currentLang === 'en') this.shadowRoot.getElementById('app').classList.add('ltr');
 
@@ -710,6 +718,7 @@ export const UIMixin = (Base) => class extends Base {
     // the main file, or it would read English until first use.
     set('lbl-wizard',      'wiz_menu', 'Locations wizard');
     set('lbl-cats',        'cats_manage', 'Categories');
+    set('lbl-dash-cards',  'cards_menu', 'Dashboard cards');
     set('lbl-theme',       'theme', 'Theme');
     set('lbl-about',       'about', 'About');
     set('lbl-back1',       'back', 'Back');

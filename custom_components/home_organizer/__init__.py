@@ -12,52 +12,20 @@
 # FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 # more details. <https://www.gnu.org/licenses/>.
 #
+# [ADDED v2026.12.27 | 2026-12-13] Purpose: Home Organizer cards for Home
+#   Assistant dashboards. frontend/cards/ho-cards.js is registered with
+#   add_extra_js_url so the six cards exist on every dashboard, and
+#   home_organizer/subscribe_updates tells an open card that the database
+#   changed - an event with no data, open to every logged-in user, because
+#   Home Assistant lets only administrators subscribe to a custom event
+#   and a card must refresh for everyone who can see it.
+#
+#   2026-12-15, same release: home_organizer/shopping_dismiss - the shopping
+#   card's bin and its undo. It answers with the ids that really changed.
 # [ADDED v2026.10.21 | 2026-10-21] Purpose: GET /api/home_organizer/phones
 #   for HO_Mind_AI - the household's companion-app phones with their owners,
 #   so the app fills in a phone's device id with one tap instead of the user
 #   copying it out of a desktop browser's address bar. See phones.py.
-# [FIXED v2026.10.13 | 2026-10-13] Purpose: choosing /media at setup puts
-#   ALL of the user's data in /media, not only the items.
-#
-#   Setup decided two paths for the storage choice - the main database and
-#   the item images - and left the rest where it had always been: the
-#   recipe database in /config, receipts in /config/www (the receipt writer
-#   reads "receipt_path", which setup never set) and the Stylist photo in
-#   /config/www. A user who chose /media saw the items start from nothing
-#   while the recipes of an earlier www installation appeared anyway. Every
-#   path now comes from storage.storage_paths(), in setup and in the
-#   uninstall cleanup alike; the www layout is unchanged path for path.
-#
-#   storage.prepare_media_sync runs before either database is opened. A
-#   FRESH media installation copies nothing. An EXISTING one gets the
-#   recipe database and the Stylist photos that older versions kept in
-#   /config copied across, once - recorded in app_settings after
-#   async_init_db - and a copy that fails leaves the recipes readable where
-#   they are. Nothing is moved or deleted (RULE 5). The /media receipts
-#   folder gets its own static route, and get_data hands the panel the
-#   images' URL prefix, and the Stylist photo's file comes from
-#   storage.avatar_path, shared with the Stylist. Uninstall still deletes
-#   exactly what it did before. st59 and prove59.
-#
-#   Same day: the images may live on network storage (options flow, media
-#   only). Their route is registered on its own and under its own URL per
-#   folder, so a network folder that is not connected cannot take the
-#   receipts' route down and a change of folder needs no restart. Repairs
-#   says when the folder is not connected, and _async_follow_images_folder
-#   copies the images into a newly chosen folder in the background,
-#   recording it only once that is done. st60 and prove60.
-#
-#   Later the same day: the receipts, images and PDF, follow the images onto
-#   the network folder; the databases never do. _async_follow_receipts_folder
-#   moves the existing ones - files copied, rows re-pointed - and the local
-#   receipts route stays registered for any not moved yet.
-#
-#   And the storage method itself can now be changed in the options;
-#   _storage_method reads them first, for setup and uninstall alike.
-#   Changing it moves nothing, as the user decided: the other location
-#   starts empty, or carries on with the Home Organizer data already there.
-#   And the network folder is for www too now, the files in one folder of
-#   their own on it: <share>/home_organizer/images and .../receipts.
 
 import logging
 from homeassistant.components import frontend
@@ -74,7 +42,7 @@ import aiosqlite
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
 from homeassistant.components import panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig, HomeAssistantView
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -111,6 +79,8 @@ from .database import (
     # [ADDED v2026.9.22] What money was spent on, as a closed list.
     async_get_expense_categories, resolve_expense_category,
     async_get_dashboard_data,
+    # [ADDED v2026.12.27] Off the shopping list without buying or deleting.
+    async_set_shopping_dismissed,
     # [ADDED v2026.9.27] Boxes. The path helpers come with it: a box filed
     # under a mistyped room is a box nobody finds again, so the path is
     # normalised and repaired exactly as the add_item service does it.
@@ -208,6 +178,17 @@ WS_SAVE_AVATAR = "home_organizer/save_avatar"
 WS_DRAW_ICON = "home_organizer/draw_item_icon"
 # [ADDED v2026.9.22] Everything the home dashboard shows, in one call.
 WS_DASHBOARD = "home_organizer/dashboard"
+# [ADDED v2026.12.27] The dashboard cards: "the database changed", and the
+# module that defines them.
+WS_SUBSCRIBE_UPDATES = "home_organizer/subscribe_updates"
+# [ADDED v2026.12.27] The shopping card's bin and its undo. A command, not a
+# service, because the card has to know which items really left the list.
+WS_SHOPPING_DISMISS = "home_organizer/shopping_dismiss"
+# The most ids one request may name. A shopping list longer than this is
+# not one anybody clears with a tap; the card never sends more.
+SHOPPING_DISMISS_MAX = 500
+CARDS_MODULE = "cards/ho-cards.js"
+DB_UPDATE_EVENT = "home_organizer_db_update"
 
 STATIC_PATH_URL = "/home_organizer_static"
 ACTIVE_SESSIONS = {}
@@ -2909,6 +2890,56 @@ async def websocket_dashboard(hass, connection, msg):
         connection.send_result(msg["id"], {"error": "dashboard_failed"})
 
 
+# [ADDED v2026.12.27] "Something changed" for the dashboard cards.
+#
+# The panel learns of a change by subscribing to home_organizer_db_update on
+# the event bus, and Home Assistant allows that only to administrators: a
+# custom event is not on its allow-list. A card on a dashboard has to refresh
+# for every household member who can see it, so this command forwards the
+# fact of the event - and nothing else. The payload is a constant; no field of
+# the event, which in any case carries none, reaches the client. Every caller
+# is a logged-in user who can already read all of it with get_data.
+#
+# The listener is stored in connection.subscriptions, so Home Assistant
+# removes it when the card unsubscribes and when the connection closes.
+@callback
+def websocket_subscribe_updates(hass, connection, msg):
+    @callback
+    def forward(_event):
+        connection.send_message(
+            websocket_api.event_message(msg["id"], {"changed": True}))
+
+    connection.subscriptions[msg["id"]] = hass.bus.async_listen(
+        DB_UPDATE_EVENT, forward)
+    connection.send_result(msg["id"])
+
+
+# [ADDED v2026.12.27] Take items off the shopping list, or put them back.
+#
+# The answer is {"changed": [ids]} - the ids the database actually changed,
+# which can be fewer than were sent (one restocked meanwhile, one already
+# back). The card shows a row as gone only when its id is in there, so a
+# write that did not happen is never reported as done (RULE 10). A failure
+# answers {"error": ...} and nothing is reported changed.
+#
+# Open to every logged-in user, as the shopping tick (update_stock) is: the
+# card is for the household. It writes one column of rows that are already
+# on the list; it can neither delete an item nor change a quantity.
+@websocket_api.async_response
+async def websocket_shopping_dismiss(hass, connection, msg):
+    ids = list(dict.fromkeys(msg["item_ids"]))   # once each, in order
+    try:
+        changed = await async_set_shopping_dismissed(
+            hass, ids, msg["dismissed"])
+    except Exception as err:
+        _LOGGER.error("Shopping list dismissal failed: %s", err)
+        connection.send_result(msg["id"], {"error": "shopping_dismiss_failed"})
+        return
+    if changed:
+        hass.bus.async_fire(DB_UPDATE_EVENT)
+    connection.send_result(msg["id"], {"changed": changed})
+
+
 @websocket_api.async_response
 async def websocket_draw_item_icon(hass, connection, msg):
     # [MODIFIED v2026.9.22] Two kinds of target, one drawing path.
@@ -3322,6 +3353,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.error("Panel registration FAILED - the sidebar panel will "
                       "keep its previous build until Home Assistant "
                       "restarts: %s", e)
+
+    # [ADDED v2026.12.27] The dashboard cards, on every page of the frontend.
+    #
+    # A fresh ?v= per start, for the same reason the panel has one: the
+    # browser must not keep an old build. The previous url is removed first,
+    # or a reload of the integration would leave two entries and every page
+    # would load the module twice. The module defines its elements only when
+    # they are not defined yet, so a page that does load both is harmless.
+    old_cards_url = hass.data[DOMAIN].pop("cards_js_url", None)
+    if old_cards_url:
+        try:
+            frontend.remove_extra_js_url(hass, old_cards_url)
+        except Exception as err:
+            _LOGGER.warning("Removing the previous dashboard cards module "
+                            "failed: %s", err)
+    cards_url = f"{STATIC_PATH_URL}/{CARDS_MODULE}?v={int(time.time())}"
+    try:
+        frontend.add_extra_js_url(hass, cards_url)
+        hass.data[DOMAIN]["cards_js_url"] = cards_url
+    except Exception as err:
+        # The panel works without them; the cards on a dashboard would show
+        # Home Assistant's "custom element doesn't exist" (RULE 2).
+        _LOGGER.error("Dashboard cards registration FAILED: %s", err)
 
     # [ADDED v2026.10.13] Whether this installation's database was there
     # before this start - asked before async_init_db creates it. A FRESH one
@@ -4219,6 +4273,41 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
     except Exception: pass
 
+    # [ADDED v2026.12.27] Declared, handled and called together - the cards
+    # send exactly this type and nothing else (RULE 33a.2).
+    try:
+        websocket_api.async_register_command(
+            hass,
+            WS_SUBSCRIBE_UPDATES,
+            websocket_subscribe_updates,
+            websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend({
+                vol.Required("type"): WS_SUBSCRIBE_UPDATES,
+            })
+        )
+    except Exception as err:
+        _LOGGER.error("Registering %s failed - dashboard cards will not "
+                      "refresh by themselves: %s", WS_SUBSCRIBE_UPDATES, err)
+
+    # [ADDED v2026.12.27] Declared, handled and called together (RULE
+    # 33a.2). Ids are whole numbers, one to SHOPPING_DISMISS_MAX of them;
+    # anything else is refused before the handler runs.
+    try:
+        websocket_api.async_register_command(
+            hass,
+            WS_SHOPPING_DISMISS,
+            websocket_shopping_dismiss,
+            websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend({
+                vol.Required("type"): WS_SHOPPING_DISMISS,
+                vol.Required("item_ids"): vol.All(
+                    [vol.All(vol.Coerce(int), vol.Range(min=1))],
+                    vol.Length(min=1, max=SHOPPING_DISMISS_MAX)),
+                vol.Required("dismissed"): bool,
+            })
+        )
+    except Exception as err:
+        _LOGGER.error("Registering %s failed - the shopping card cannot take "
+                      "items off the list: %s", WS_SHOPPING_DISMISS, err)
+
     # [ADDED v2026.9.27] Declared, handled and called together, because a
     # command added to the handler and not to this schema is rejected by
     # voluptuous before the handler runs - the button then does nothing at
@@ -4266,6 +4355,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Logged, not swallowed. A failure nobody can see is how the line
         # above survived (RULE 2).
         _LOGGER.warning("Panel removal on unload failed: %s", err)
+    # [ADDED v2026.12.27] And the dashboard cards module, so a reload does not
+    # leave it registered twice.
+    cards_url = hass.data.get(DOMAIN, {}).pop("cards_js_url", None)
+    if cards_url:
+        try:
+            frontend.remove_extra_js_url(hass, cards_url)
+        except Exception as err:
+            _LOGGER.warning("Removing the dashboard cards module failed: %s",
+                            err)
     
     await hass.config_entries.async_unload_platforms(entry, ["conversation"])
     return True

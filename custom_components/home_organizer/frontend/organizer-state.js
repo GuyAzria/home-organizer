@@ -11,6 +11,18 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [FIXED v2026.12.27 | 2026-12-15] Purpose: a device where nobody has picked
+//   a language opens in the user's Home Assistant language.
+//
+//   It always opened in English - a Hebrew Home Assistant included. initUI
+//   saved a guess (Hebrew or English), but this.currentLang had already been
+//   read by initState as 'en', and parseCSV ended with changeLanguage('en'),
+//   which wrote 'en' over the guess. The language is now decided in parseCSV,
+//   when the table says which languages exist: Home Assistant's when the
+//   table has a column for it, else English (defaultUiLanguage). A language
+//   already picked in Home Organizer is never changed. defaultUiLanguage is
+//   also what the dashboard cards use (cards/card-i18n.js), so a card and the
+//   panel cannot open in two different languages (RULE 33d).
 // [ADDED v2026.10.7 | 2026-10-07] Purpose: the wizard's catalogue of
 //   translations, fetched when it opens rather than at boot.
 //
@@ -25,12 +37,19 @@
 //   localStorage, beside the language and the theme. It is a nudge
 //   rather than installation state, and reading it per render would
 //   mean a round trip for it.
-// [ADDED v2026.10.5 | 2026-10-05] Purpose: the barcode page's lookup-order
-//   sheet - whether it is open, and the list it is showing.
 const NAV_KEY = 'home_organizer_nav';
 // Bumped when the shape below changes, so an older saved position is ignored
 // rather than half-read.
 const NAV_VERSION = 1;
+
+// The interface language for a device where nobody has picked one in Home
+// Organizer: the Home Assistant user's language ('fr-CA' counts as 'fr')
+// when translations.csv has a column for it, else English, which every row
+// has. Used by the panel and by the dashboard cards.
+export function defaultUiLanguage(haLanguage, langs) {
+  const base = String(haLanguage || '').split('-')[0].toLowerCase();
+  return base && Array.isArray(langs) && langs.indexOf(base) !== -1 ? base : 'en';
+}
 
 export const StateMixin = (Base) => class extends Base {
 
@@ -387,6 +406,16 @@ export const StateMixin = (Base) => class extends Base {
     fb('confirm',    { en: "Confirm", he: "אישור", it: "Conferma", es: "Confirmar", fr: "Confirmer", ar: "تأكيد" });
     fb('stylist',    { en: "Stylist", he: "סטייליסט", it: "Stilista", es: "Estilista", fr: "Styliste", ar: "مصمم أزياء" });
 
+    // [FIXED v2026.12.27] Nobody has picked a language on this device yet:
+    // decided here, now that the table says which languages exist. Saved by
+    // changeLanguage, as a pick from the menu is.
+    let picked = null;
+    try { picked = localStorage.getItem('home_organizer_lang'); } catch (e) { picked = null; }
+    if (!picked) {
+      const h = this._hass;
+      this.currentLang = defaultUiLanguage(h && ((h.locale && h.locale.language) || h.language),
+        this.availableLangs);
+    }
     this.changeLanguage(this.currentLang);
   }
 

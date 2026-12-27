@@ -1,3 +1,8 @@
+# [MODIFIED v2026.12.27 | 2026-12-27] Purpose: actions/checkout v4 -> v7,
+# which runs on Node 24. v4 runs on Node 20, which GitHub removed from its
+# runners in September 2026. v7's one breaking change - no fork pull-request
+# checkout under pull_request_target or workflow_run - does not apply: these
+# workflows run on release, push, pull_request, schedule and workflow_dispatch.
 # [ADDED v2026.12.13 | 2026-12-13] Purpose: attach home_organizer.zip to every
 # published GitHub Release, so HACS installs from the asset (hacs.json
 # zip_release) and shows a download count for the integration.
@@ -20,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the released commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # git archive packs exactly the files tracked at the tag - the same set
       # HACS downloaded before zip_release - so __pycache__, .ruff_cache or any

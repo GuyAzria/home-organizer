@@ -1,0 +1,563 @@
+/* ho-cards.css | v2026.12.27 */
+/* [ADDED v2026.12.27 | 2026-12-13] Purpose: the Home Assistant dashboard
+   cards.
+
+   THE CARDS WEAR HOME ASSISTANT'S THEME, NOT THE PANEL'S. A card sits among
+   other cards, and one in the panel's own dark grey on a light dashboard
+   would look broken. So the panel's colour tokens - the names that
+   dashboard.css and item-icon.css are written against - are mapped here onto
+   Home Assistant's theme variables, and those two files are reused unchanged.
+   The chart and the drawn icons have a light set and a dark set of their own;
+   ho-cards-impl.js puts .light-mode on the card from hass.themes.darkMode.
+
+   THE WIDTH THAT MATTERS IS THE CARD'S. A card can be 320px wide on a 27"
+   monitor, in a masonry column, or the whole width of a tablet. The panel's
+   own rules are viewport media queries, which here would answer the wrong
+   question - so the card is a size container and the few rules that depend
+   on width are restated against IT. They are not new values: each block names
+   the panel rule it stands in for.
+
+   Logical properties only: direction comes from the .ltr class and an inline
+   direction, never a dir attribute (RULE 33b). Nothing essential is revealed
+   on hover, and every control is at least 40px (RULE 36).
+
+   2026-12-14, same release: the Expiring soon summary (.ho-exp-*); the
+   category emoji in its rows, and so .ho-emoji, are gone.
+
+   2026-12-15, same release: the shopping card's bin, undo, ⋮ menu and
+   in-card question (.ho-bin, .ho-undo, .ho-menu*, .ho-confirm*). */
+
+:host {
+  display: block;
+  /* Brought back into view below Home Assistant's fixed top bar, never
+     under it (the Expiring soon card, closed from the foot of its list). */
+  scroll-margin-top: calc(var(--header-height, 56px) + 8px);
+  --primary: var(--primary-color, #03a9f4);
+  --accent: var(--success-color, #43a047);
+  --success: var(--success-color, #43a047);
+  --danger: var(--error-color, #db4437);
+  --warning: var(--warning-color, #ffa600);
+  --bg-card: var(--ha-card-background, var(--card-background-color, #fff));
+  --bg-card-hover: var(--secondary-background-color, #f5f5f5);
+  --bg-input-edit: var(--secondary-background-color, #f5f5f5);
+  --icon-btn-bg: var(--secondary-background-color, #f5f5f5);
+  --text-main: var(--primary-text-color, #212121);
+  --text-sub: var(--secondary-text-color, #727272);
+  --border-light: var(--divider-color, rgba(0, 0, 0, .12));
+  --border-color: var(--divider-color, rgba(0, 0, 0, .12));
+}
+
+.ho-card { overflow: hidden; }
+.ho-app {
+  container: hocard / inline-size;
+  padding: 16px;
+  color: var(--text-main);
+  box-sizing: border-box;
+}
+.ho-app svg { fill: currentColor; }
+
+/* ---- the header -------------------------------------------------------- */
+.ho-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.ho-head-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  background: rgba(3, 169, 244, .14);
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+}
+.ho-head-icon svg { width: 20px; height: 20px; }
+.ho-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ho-count {
+  flex: 0 0 auto;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary-color, #fff);
+  background: var(--primary);
+}
+.ho-count:empty { display: none; }
+.ho-open {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ho-open svg { width: 20px; height: 20px; }
+.ho-open:hover { background: var(--bg-card-hover); color: var(--primary); }
+.ho-open:focus-visible,
+.ho-tick:focus-visible,
+.ho-bin:focus-visible,
+.ho-undo:focus-visible,
+.ho-menu-btn:focus-visible,
+.ho-confirm button:focus-visible,
+.ho-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ho-menu-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* ---- the panel's sections, inside a card -------------------------------
+   dashboard.css draws each section as a card of its own. Here the ha-card is
+   the card, so the section loses its frame and keeps everything inside it. */
+.ho-body > * + * { margin-top: 14px; }
+.ho-body .dash-card {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+/* The card's header already says what this is. */
+.ho-own-title .dash-title { display: none; }
+.ho-own-title .dash-head { margin-bottom: 8px; }
+.ho-body .dash-chart { height: 220px; }
+.ho-body .dash-total-n { font-size: 38px; }
+.ho-body .dash-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 10px;
+}
+.ho-body .dash-tile {
+  min-height: 74px;
+  box-shadow: none;
+  background: var(--bg-input-edit);
+}
+.ho-body .dash-tile:not(.warn) { border-color: transparent; }
+.ho-body .dash-tile-n { font-size: 26px; }
+.dash-empty.ho-error { color: var(--danger); }
+.dash-empty.ho-calm { padding-block: 22px; }
+
+/* ---- rows: the shopping list, expiring soon, where is it ---------------- */
+.ho-list { display: flex; flex-direction: column; }
+.ho-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 2px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.ho-group:first-child { padding-top: 0; }
+.ho-group-emoji { font-size: 16px; line-height: 1; }
+.ho-group-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ho-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  background: var(--bg-input-edit);
+}
+.ho-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ho-row:last-child { border-bottom: 0; }
+.ho-thumb {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  background: var(--bg-input-edit);
+}
+.ho-thumb svg { width: 28px; height: 28px; }
+.ho-thumb .ho-item-icon { width: 32px; height: 32px; }
+.ho-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ho-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ho-row-name,
+.ho-row-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ho-row-name { font-size: 14px; color: var(--text-main); }
+.ho-row-sub { font-size: 12px; color: var(--text-sub); }
+.ho-row-sub.ho-error { color: var(--danger); font-weight: 600; }
+
+/* Bought. A ring, not a filled button, so a list of them reads as a list of
+   things to tick rather than a column of green. */
+.ho-tick {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, color .15s, transform .1s;
+}
+.ho-tick svg { width: 22px; height: 22px; }
+.ho-tick:hover { background: var(--accent); color: var(--text-primary-color, #fff); }
+.ho-tick:active { transform: scale(.92); }
+.ho-tick:disabled { opacity: .45; cursor: progress; }
+.ho-row.busy .ho-row-text { opacity: .55; }
+.ho-row.failed .ho-tick { border-color: var(--danger); color: var(--danger); }
+
+/* Off the list, not deleted. Grey and quiet beside the green tick, so the
+   two never read as the same thing; red only under a pointer. 40px, always
+   visible: nothing here waits for a hover (RULE 36). */
+.ho-bin {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-input-edit);
+  color: var(--text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ho-bin svg { width: 20px; height: 20px; }
+.ho-bin:hover { color: var(--danger); }
+.ho-bin:disabled { opacity: .45; cursor: progress; }
+.ho-row .ho-bin + .ho-tick { margin-inline-start: -4px; }
+.ho-row.removed .ho-row-name { color: var(--text-sub); text-decoration: line-through; }
+.ho-row.removed .ho-thumb { opacity: .5; }
+.ho-undo {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding-inline: 16px;
+  border: 1px solid var(--primary);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ho-undo:disabled { opacity: .45; cursor: progress; }
+
+/* The header's ⋮ and the small menu behind it: "everything bought" and
+   "everything off". ⋮ is as quiet as the open button beside it. The menu
+   drops inside the card, end-aligned to the header, never wider than it;
+   the transparent layer under it takes a tap beside the menu, so closing
+   the menu never ticks or bins the row underneath. */
+.ho-app { position: relative; }
+.ho-head { position: relative; }
+.ho-menu-wrap { flex: 0 0 auto; display: inline-flex; }
+.ho-menu-wrap[hidden] { display: none; }
+.ho-menu-btn {
+  position: relative;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ho-menu-btn svg { width: 22px; height: 22px; }
+.ho-menu-btn:hover,
+.ho-menu-btn[aria-expanded="true"] { background: var(--bg-card-hover); color: var(--text-main); }
+.ho-menu-btn:disabled { opacity: .45; cursor: progress; }
+.ho-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  min-width: min(220px, 100%);
+  max-width: 100%;
+  padding-block: 6px;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  background: var(--bg-card);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+}
+.ho-menu[hidden] { display: none; }
+.ho-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding-block: 8px;
+  padding-inline: 14px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+.ho-menu-item:hover { background: var(--bg-card-hover); }
+.ho-menu-icon { flex: 0 0 auto; display: inline-flex; width: 20px; height: 20px; }
+.ho-menu-icon svg { width: 20px; height: 20px; }
+.ho-menu-buy .ho-menu-icon { color: var(--accent); }
+.ho-menu-remove .ho-menu-icon { color: var(--danger); }
+.ho-menu-backdrop { position: absolute; inset: 0; z-index: 2; }
+.ho-menu-backdrop[hidden] { display: none; }
+
+/* The question, inside the card. The answer buttons carry their colour in
+   the border and a tint, the words stay in the text colour: white on this
+   green or red is below contrast at 13px. */
+.ho-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-input-edit);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-input-edit));
+}
+.ho-confirm.remove { background: color-mix(in srgb, var(--danger) 10%, var(--bg-input-edit)); }
+.ho-confirm-text { flex: 1 1 200px; margin: 0; font-size: 14px; line-height: 1.4; }
+.ho-confirm-actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.ho-confirm button {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+}
+.ho-confirm-no { border: 1px solid var(--border-light); background: transparent; }
+.ho-confirm-yes {
+  border: 2px solid var(--accent);
+  background: transparent;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.ho-confirm.remove .ho-confirm-yes {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.ho-undo-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px;
+  padding-inline: 14px 6px;
+  border-radius: 24px;
+  background: var(--bg-input-edit);
+  font-size: 13px;
+}
+.ho-undo-bar > span { flex: 1 1 auto; min-width: 0; }
+.ho-undo-bar .ho-error { color: var(--danger); font-weight: 600; }
+
+/* How long is left. The text stays in the text colour on every theme - an
+   orange word on white fails contrast - and the colour goes to the chip. */
+.ho-when {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-sub);
+  background: var(--bg-input-edit);
+}
+.ho-row.soon .ho-when {
+  color: var(--text-main);
+  background: color-mix(in srgb, var(--warning) 26%, transparent);
+}
+.ho-row.gone .ho-when {
+  color: var(--text-main);
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.ho-qty {
+  flex: 0 0 auto;
+  min-width: 32px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ho-row.out .ho-qty { color: var(--danger); }
+.ho-more {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-input-edit);
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- expiring soon: the count, and the list on request -----------------
+   One button holds both numbers and the words under them, so the whole
+   block is the target - on a phone the numbers are what a thumb goes for.
+   The tiles are the panel's (.dash-tile); here they are labels inside that
+   button and do not lift on hover of their own. The colour goes to the
+   border, and to the number only where it is red: red clears contrast on
+   both themes at this size, orange on white does not. */
+.ho-exp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.ho-exp-summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.ho-exp-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ho-body .ho-exp-tiles .dash-tile { cursor: inherit; }
+.ho-body .ho-exp-tiles .dash-tile:hover { transform: none; }
+.ho-body .ho-exp-tiles .dash-tile.soon { border-color: var(--warning); }
+.ho-body .ho-exp-tiles .dash-tile.gone { border-color: var(--danger); }
+.ho-body .ho-exp-tiles .dash-tile.gone .dash-tile-n { color: var(--danger); }
+.ho-exp-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: var(--bg-input-edit);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ho-exp-summary:hover .ho-exp-toggle {
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-input-edit));
+}
+.ho-exp-chevron { display: inline-flex; transition: transform .15s; }
+.ho-exp-chevron svg { width: 20px; height: 20px; }
+.ho-exp-summary[aria-expanded="true"] .ho-exp-chevron { transform: rotate(180deg); }
+.ho-exp-note {
+  font-size: 12px;
+  color: var(--text-sub);
+  text-align: center;
+}
+
+/* ---- where is it? ------------------------------------------------------ */
+.ho-search { position: relative; display: flex; align-items: center; }
+.ho-search-icon {
+  position: absolute;
+  inset-inline-start: 13px;
+  display: inline-flex;
+  color: var(--text-sub);
+  pointer-events: none;
+}
+.ho-search-icon svg { width: 20px; height: 20px; }
+/* 16px: anything smaller and iOS zooms the page when the box is focused. */
+.ho-search-input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding-block: 10px;
+  padding-inline: 42px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 23px;
+  background: var(--bg-input-edit);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.ho-search-input:focus { border-color: var(--primary); }
+.ho-results:not(:empty) { margin-top: 10px; }
+
+/* ---- a narrow card ------------------------------------------------------
+   Stands in for dashboard.css's phone block (max-width: 450px): the same
+   month numbers instead of names, the same hidden values until a column is
+   tapped. Measured on the card, because a 360px card on a desktop is as
+   narrow as a phone. */
+@container hocard (max-width: 520px) {
+  .dash-m-long { display: none; }
+  .dash-m-short { display: inline; }
+  .dash-col-val { visibility: hidden; }
+  .dash-col.key .dash-col-val { visibility: visible; }
+  .dash-head { flex-wrap: wrap; }
+  .dash-topic { font-size: 12px; }
+  .dash-topic-name { flex: 0 1 34%; }
+  .ho-body .dash-total-n { font-size: 32px; }
+}
+@container hocard (max-width: 400px) {
+  .ho-body .dash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ho-body .dash-chart { height: 190px; }
+}

@@ -11,50 +11,48 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [ADDED v2026.12.27 | 2026-12-13] Purpose: Cache version 10.11.123, and
+//   CardsMixin - the gear menu's "Dashboard cards" screen. Modules changed
+//   under the new tag: organizer-icon.js (five icons), organizer-utils.js
+//   (the category emoji), organizer-ui.js (the menu row), view-dashboard.js
+//   (ensureDashboardData), and the new cards/ and view-cards.js files,
+//   which import the panel modules under this same tag so a page holding
+//   both the panel and a card loads each module once.
 // [FIXED v2026.10.14 | 2026-10-14] Purpose: Cache version 10.11.122. The
 //   receipts tab changed - an undated receipt is labelled, and dated on its
 //   row from a field that starts at the day it was scanned - and a browser
 //   holding an older view-chat.js would go on showing the old row.
 //   10.11.121 carried the first half of the same change.
-// [FIXED v2026.10.13 | 2026-10-13] Purpose: Cache version 10.11.120. The
-//   Stylist page builds its photo address from the backend's prefix now,
-//   and a browser still holding the old file would go on asking /local/
-//   for a photo that is kept in /media.
-//
-//   RECORDED LATE: 10.11.114 to 10.11.118 had no entry here. Each was for a
-//   changed module - the dashboard's clickable categories and wave chart,
-//   the recipe versions, the parse error that left the panel blank - and
-//   st56 now refuses a module whose content changes under a tag it has
-//   already recorded. 10.11.119 was this change's first build.
 
 // ONE version tag for every import in the frontend. A browser treats each url
 // as its own module, so a file imported under two tags is loaded twice and one
 // copy goes stale - a new icon then shows as the word `undefined`. Bump this
 // number in every file whenever any module changes; st41 and st56 enforce it.
-import { ICONS, ICON_LIB, ICON_LIB_ROOM, ICON_LIB_LOCATION, ICON_LIB_ITEM } from './organizer-icon.js?v=10.11.122';
-import { UtilsMixin }  from './organizer-utils.js?v=10.11.122';
-import { StateMixin }  from './organizer-state.js?v=10.11.122';
-import { APIMixin }    from './organizer-api.js?v=10.11.122';
-import { CameraMixin } from './organizer-camera.js?v=10.11.122';
-import { NavMixin }    from './organizer-nav.js?v=10.11.122';
-import { IconsMixin }  from './organizer-icons.js?v=10.11.122';
-import { UIMixin }     from './organizer-ui.js?v=10.11.122';
+import { ICONS, ICON_LIB, ICON_LIB_ROOM, ICON_LIB_LOCATION, ICON_LIB_ITEM } from './organizer-icon.js?v=10.11.123';
+import { UtilsMixin }  from './organizer-utils.js?v=10.11.123';
+import { StateMixin }  from './organizer-state.js?v=10.11.123';
+import { APIMixin }    from './organizer-api.js?v=10.11.123';
+import { CameraMixin } from './organizer-camera.js?v=10.11.123';
+import { NavMixin }    from './organizer-nav.js?v=10.11.123';
+import { IconsMixin }  from './organizer-icons.js?v=10.11.123';
+import { UIMixin }     from './organizer-ui.js?v=10.11.123';
 
-import { StylistMixin }   from './pages/view-stylist.js?v=10.11.122';
-import { BarcodeMixin }   from './pages/view-barcode.js?v=10.11.122';
-import { InventoryMixin } from './pages/view-inventory.js?v=10.11.122';
-import { BoxMixin }       from './pages/view-box.js?v=10.11.122';
-import { ChatMixin }      from './pages/view-chat.js?v=10.11.122';
+import { StylistMixin }   from './pages/view-stylist.js?v=10.11.123';
+import { BarcodeMixin }   from './pages/view-barcode.js?v=10.11.123';
+import { InventoryMixin } from './pages/view-inventory.js?v=10.11.123';
+import { BoxMixin }       from './pages/view-box.js?v=10.11.123';
+import { ChatMixin }      from './pages/view-chat.js?v=10.11.123';
 // [ADDED v2026.9.22] The home dashboard.
-import { DashboardMixin } from './pages/view-dashboard.js?v=10.11.122';
+import { DashboardMixin } from './pages/view-dashboard.js?v=10.11.123';
 // [ADDED v10.11.45] The cookbook screen.
-import { RecipesMixin }   from './pages/view-recipes.js?v=10.11.122';
-import { ShoppingMixin }  from './pages/view-shopping.js?v=10.11.122';
-import { SearchMixin }    from './pages/view-search.js?v=10.11.122';
-import { CategoriesMixin } from './pages/view-categories.js?v=10.11.122';
-import { WizardMixin }     from './pages/view-wizard.js?v=10.11.122';
+import { RecipesMixin }   from './pages/view-recipes.js?v=10.11.123';
+import { ShoppingMixin }  from './pages/view-shopping.js?v=10.11.123';
+import { SearchMixin }    from './pages/view-search.js?v=10.11.123';
+import { CategoriesMixin } from './pages/view-categories.js?v=10.11.123';
+import { WizardMixin }     from './pages/view-wizard.js?v=10.11.123';
+import { CardsMixin }      from './pages/view-cards.js?v=10.11.123';
 
-class HomeOrganizerPanel extends APIMixin(WizardMixin(CategoriesMixin(CameraMixin(SearchMixin(ShoppingMixin(RecipesMixin(ChatMixin(DashboardMixin(BoxMixin(InventoryMixin(BarcodeMixin(StylistMixin(UIMixin(NavMixin(IconsMixin(UtilsMixin(StateMixin(HTMLElement)))))))))))))))))) {
+class HomeOrganizerPanel extends APIMixin(CardsMixin(WizardMixin(CategoriesMixin(CameraMixin(SearchMixin(ShoppingMixin(RecipesMixin(ChatMixin(DashboardMixin(BoxMixin(InventoryMixin(BarcodeMixin(StylistMixin(UIMixin(NavMixin(IconsMixin(UtilsMixin(StateMixin(HTMLElement))))))))))))))))))) {
   set hass(hass) {
     this._hass = hass;
     if (!this.content) {

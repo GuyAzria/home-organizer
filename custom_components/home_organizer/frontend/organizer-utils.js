@@ -11,6 +11,13 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [MODIFIED v2026.12.27 | 2026-12-13] Purpose: the category and
+//   sub-category emoji are exported from here.
+//
+//   They were a table local to shareShoppingList, and the dashboard cards
+//   need the same icon per category. A second copy of the table is how one
+//   of them gains a category the other never shows (RULE 33d), so both now
+//   read CATEGORY_EMOJI / SUB_CATEGORY_EMOJI and categoryEmoji().
 // [MODIFIED v2026.10.8 | 2026-10-08] Purpose: fetchAllItems re-applies the
 //   category drill-down.
 //
@@ -19,17 +26,12 @@
 //   still be listed under the category it had just left. Both refreshers
 //   re-apply through the one helper; the work is a client-side filter and
 //   costs nothing to repeat.
-// [FIXED v2026.10.5 | 2026-10-05] Purpose: a scanned product appears on the
-//   BARCODE page.
-//
-//   isBarcodeScanned is the one rule both screens read, so an item cannot end
-//   up on both or on neither (RULE 33a.6).
 
-import { ICONS, ICON_LIB_ROOM, ICON_LIB_LOCATION, ICON_LIB_ITEM } from './organizer-icon.js?v=10.11.122';
+import { ICONS, ICON_LIB_ROOM, ICON_LIB_LOCATION, ICON_LIB_ITEM } from './organizer-icon.js?v=10.11.123';
 // [ADDED v2026.9.20] Item icons the assistant designed, drawn from the
 // spec it sent. See item-icon.js for why they carry no background and
 // inherit their colour.
-import { itemIconFromSpec } from './item-icon.js?v=10.11.122';
+import { itemIconFromSpec } from './item-icon.js?v=10.11.123';
 
 // [ADDED v2026.8.26] HTML escaping for any value that reaches innerHTML.
 //
@@ -155,6 +157,28 @@ export function formatAiText(text) {
   return escapeHtml(text)
     .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
     .replace(/\n/g, '<br>');
+}
+
+// [ADDED v2026.12.27] One emoji per category, for the shared shopping list
+// and the dashboard cards. Keyed by the category AS STORED (the English
+// identifier), never by its translated label, so renaming a translation
+// cannot lose an icon (RULE 20). Both the current category names and the
+// older ones are listed, because items filed under either still exist.
+export const CATEGORY_EMOJI = Object.freeze({
+  "Food & Groceries": "🍎", "Personal Care & Pharmacy": "💊", "Cleaning Supplies": "🧽", "Home Maintenance": "🔧", "Textiles & Bedding": "🛏️", "Clothing": "👕", "Footwear": "👟", "Bags & Accessories": "👜", "Electronics & Tech": "📱", "Baby & Kids": "👶", "Pet Supplies": "🐾", "Outdoor & Garden": "🌳", "Sports & Hobbies": "⚽", "Office & Stationery": "✏️",
+  "Food": "🍎", "Cleaning": "🧽", "Tools": "🔧", "Electronics": "📱", "Kitchenware": "🍳", "Home Textiles": "🛏️", "Baby Supplies": "👶", "Toys": "🧸", "Outdoor": "🌳", "Fitness Gear": "⚽", "Toiletries": "🧴", "Pharmacy": "💊", "General Supplies": "📦", "Home Office Supplies": "✏️", "Entertainment": "🎮", "First Aid": "🩹",
+  // Seeded by category_seed.py and missing from the old table, so they had
+  // the parcel: a medicine is not a parcel.
+  "Medicines": "💊", "Bedding": "🛏️", "Garden Equipment": "🌱"
+});
+export const SUB_CATEGORY_EMOJI = Object.freeze({
+  "Dairy & Eggs": "🥛", "Meat & Poultry": "🍗", "Fish & Seafood": "🐟", "Vegetables": "🥦", "Fruits": "🍓", "Pantry & Dry Goods": "🍚", "Carbs & Pasta": "🍝", "Legumes": "🫘", "Spices & Herbs": "🌿", "Baking Goods": "🧁", "Sauces & Condiments": "🍯", "Spreads": "🥜", "Canned Goods": "🥫", "Bread & Bakery": "🍞", "Beverages": "🥤", "Snacks & Sweets": "🍪"
+});
+
+// The category's emoji, or a parcel for one the table does not know - a
+// category the user created is real and gets an icon too.
+export function categoryEmoji(category) {
+  return CATEGORY_EMOJI[String(category || '')] || "📦";
 }
 
 export const UtilsMixin = (Base) => class extends Base {

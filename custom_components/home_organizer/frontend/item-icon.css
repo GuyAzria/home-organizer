@@ -1,0 +1,52 @@
+/* item-icon.css | v2026.12.27 */
+/* [ADDED v2026.12.27 | 2026-12-13] Purpose: the rules of the icon the
+   assistant draws for an item, in a file of their own. Moved here unchanged
+   from organizer-panel.css, because the dashboard cards draw the same icons
+   inside Home Assistant and must not carry a second copy of these values.
+   The panel and every card load this file. */
+
+/* [ADDED v2026.9.20] An icon the assistant drew for an item.
+   No background of its own and no colour of its own: it inherits the colour
+   of whatever text sits beside it, which is the only way one drawing reads
+   on the light theme and the dark one. The box sizes it; the drawing fills
+   the box. */
+/* [MODIFIED v2026.9.20] The drawn icon carries its own INK colour.
+
+   A drawn icon inherited currentColor from .item-icon, which is
+   var(--primary) - so every contour came out cyan, and a red tomato got a
+   cyan edge. --text-main is the right one: it is the colour text is drawn
+   in, dark on the light theme and light on the dark one, which is exactly
+   what a contour needs. Only the FILLS are fixed colours; see item-icon.js.
+
+   This is a rule on the SVG itself, not on the box around it, so it beats
+   inheritance from .item-icon whatever that says - .ho-item-icon is put
+   there by itemIconFromSpec and appears on nothing else, so no library icon
+   is touched. */
+.ho-item-icon { width: 100%; height: 100%; display: block; color: var(--text-main); }
+
+/* [ADDED v2026.9.22] The pale fills get a darker value on the dark theme.
+
+   WHY AN ICON BECAME A WHITE BLOB. The contour is drawn in the ink role,
+   which is currentColor - white on the dark theme. A shape filled 'white'
+   therefore had a WHITE outline on a WHITE body, and every interior line
+   that made it a fridge rather than a box vanished into the fill. On the
+   light theme the same drawing is fine, because there the contour is dark.
+
+   So the problem was never the fill against the page - it was the fill
+   against its own outline. These values are mid-tone enough for the white
+   contour to read on them and still say 'a pale object' to the eye.
+
+   Done in CSS rather than in the SVG because a presentation attribute is
+   the weakest thing in the cascade: any selector beats it, with no var()
+   and nothing that can fail to parse. spec-draw.js puts the role on the
+   shape as data-f; the colour itself stays on the element as the value
+   that works when no rule here applies.
+
+   Dark is this panel's default - .light-mode is the opt-in - so the dark
+   values are the base and the light theme puts its own back. */
+.ho-item-icon [data-f="white"] { fill: #8e979e; }
+.ho-item-icon [data-f="cream"] { fill: #a8945f; }
+.ho-item-icon [data-f="gold"]  { fill: #c08f1d; }
+.light-mode .ho-item-icon [data-f="white"] { fill: #f2f2f2; }
+.light-mode .ho-item-icon [data-f="cream"] { fill: #ead9ae; }
+.light-mode .ho-item-icon [data-f="gold"]  { fill: #dfa42a; }

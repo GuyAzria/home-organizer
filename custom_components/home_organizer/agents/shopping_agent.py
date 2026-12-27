@@ -12,8 +12,14 @@
 # FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 # more details. <https://www.gnu.org/licenses/>.
 #
+# // [MODIFIED v2026.12.27 | 2026-12-15] Purpose: an item the user took off
+# // the shopping list (items.shop_dismissed) is not on it for these tools
+# // either. Every query that reads or changes "the list" - get, share,
+# // order quantity, remove, clear, complete - now leaves such items out, so
+# // clearing the list can never delete an item the user chose to keep; and
+# // manage_shopping_list puts one back when asked for it instead of saying
+# // it is already there. The SQL changed, nothing the model sees did.
 # // [MODIFIED v9.3.3 | 2026-08-02] Purpose: Refactored database interactions to use aiosqlite for full asynchronous I/O. Replaced get_db_connection with get_db_path and removed async_add_executor_job wrappers to prevent Event Loop blocking.
-# // [MODIFIED v9.3.2 | 2026-04-21] Purpose: Bug fix — translations.csv was not being found because the loader searched in www/ and static/, but the file actually lives at <integration_dir>/frontend/translations.csv (as registered in __init__.py StaticPathConfig). Added frontend/ as the first path candidate. Category and sub-category labels now translate to the target language as intended.
 
 import logging
 import os
@@ -232,6 +238,7 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
                     async with db.execute(
                         "SELECT name, order_qty, category, sub_category, unit, unit_value "
                         "FROM items WHERE type='item' AND quantity = 0 "
+                        "  AND COALESCE(shop_dismissed, 0) = 0 "
                         "ORDER BY category ASC, sub_category ASC, name ASC"
                     ) as cursor:
                         return await cursor.fetchall()
@@ -385,7 +392,7 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
             try:
                 db_path = get_db_path(hass)
                 async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                    async with db.execute("SELECT name, order_qty FROM items WHERE type='item' AND quantity = 0") as cursor:
+                    async with db.execute("SELECT name, order_qty FROM items WHERE type='item' AND quantity = 0 AND COALESCE(shop_dismissed, 0) = 0") as cursor:
                         return await cursor.fetchall()
             except Exception:
                 return []
@@ -427,11 +434,18 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
                 try:
                     db_path = get_db_path(hass)
                     async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                        async with db.execute("SELECT id, quantity, name FROM items WHERE name = ? AND type='item'", (nm,)) as cursor:
+                        async with db.execute("SELECT id, quantity, name, COALESCE(shop_dismissed, 0) FROM items WHERE name = ? AND type='item'", (nm,)) as cursor:
                             row = await cursor.fetchone()
                         
                         if row:
-                            item_id, current_qty, matched_name = row
+                            item_id, current_qty, matched_name, dismissed = row
+                            # [ADDED v2026.12.27] Out of stock but taken off
+                            # the list by the user: asking for it is putting it
+                            # back, not "already on the list".
+                            if current_qty == 0 and dismissed:
+                                await db.execute("UPDATE items SET shop_dismissed = 0, order_qty = ? WHERE id = ?", (req_qty, item_id))
+                                await db.commit()
+                                return f"Successfully added existing '{matched_name}' back to the shopping list with quantity to buy: {req_qty}."
                             if current_qty > 0:
                                 await db.execute("UPDATE items SET quantity = 0, order_qty = ? WHERE id = ?", (req_qty, item_id))
                                 if sl:
@@ -474,7 +488,7 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
                     try:
                         db_path = get_db_path(hass)
                         async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                            await db.execute("UPDATE items SET order_qty = ? WHERE name = ? AND type='item' AND quantity = 0", (req_qty, nm))
+                            await db.execute("UPDATE items SET order_qty = ? WHERE name = ? AND type='item' AND quantity = 0 AND COALESCE(shop_dismissed, 0) = 0", (req_qty, nm))
                             await db.commit()
                     except Exception: pass
 
@@ -549,12 +563,12 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
             try:
                 db_path = get_db_path(hass)
                 async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                    cursor = await db.execute("UPDATE items SET order_qty = ? WHERE name = ? AND type='item' AND quantity = 0", (qty, nm))
+                    cursor = await db.execute("UPDATE items SET order_qty = ? WHERE name = ? AND type='item' AND quantity = 0 AND COALESCE(shop_dismissed, 0) = 0", (qty, nm))
                     if cursor.rowcount > 0:
                         await db.commit()
                         return f"Successfully updated '{nm}' order quantity to {qty}."
                     
-                    async with db.execute("SELECT id, name FROM items WHERE name LIKE ? AND type='item' AND quantity = 0 ORDER BY LENGTH(name) ASC LIMIT 1", (f"%{nm}%",)) as sel_cursor:
+                    async with db.execute("SELECT id, name FROM items WHERE name LIKE ? AND type='item' AND quantity = 0 AND COALESCE(shop_dismissed, 0) = 0 ORDER BY LENGTH(name) ASC LIMIT 1", (f"%{nm}%",)) as sel_cursor:
                         row = await sel_cursor.fetchone()
                     if row:
                         item_id, matched_name = row
@@ -577,12 +591,12 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
             try:
                 db_path = get_db_path(hass)
                 async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                    cursor = await db.execute("DELETE FROM items WHERE name = ? AND quantity = 0 AND type='item'", (nm,))
+                    cursor = await db.execute("DELETE FROM items WHERE name = ? AND quantity = 0 AND type='item' AND COALESCE(shop_dismissed, 0) = 0", (nm,))
                     if cursor.rowcount > 0:
                         await db.commit()
                         return f"Removed '{nm}' from the shopping list."
                     
-                    async with db.execute("SELECT id, name FROM items WHERE name LIKE ? AND quantity = 0 AND type='item' ORDER BY LENGTH(name) ASC LIMIT 1", (f"%{nm}%",)) as sel_cursor:
+                    async with db.execute("SELECT id, name FROM items WHERE name LIKE ? AND quantity = 0 AND type='item' AND COALESCE(shop_dismissed, 0) = 0 ORDER BY LENGTH(name) ASC LIMIT 1", (f"%{nm}%",)) as sel_cursor:
                         row = await sel_cursor.fetchone()
                     if row:
                         await db.execute("DELETE FROM items WHERE id = ?", (row[0],))
@@ -602,7 +616,7 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
             try:
                 db_path = get_db_path(hass)
                 async with aiosqlite.connect(db_path, timeout=10.0) as db:
-                    cursor = await db.execute("DELETE FROM items WHERE quantity = 0 AND type='item'")
+                    cursor = await db.execute("DELETE FROM items WHERE quantity = 0 AND type='item' AND COALESCE(shop_dismissed, 0) = 0")
                     count = cursor.rowcount
                     await db.commit()
                     return f"Cleared {count} items from the shopping list."
@@ -621,7 +635,7 @@ async def execute_tool(hass, tool_name, kwargs, loc_hierarchy_map, last_user_msg
                     cursor = await db.execute(
                         "UPDATE items SET quantity = "
                         "CASE WHEN order_qty > 0 THEN order_qty ELSE 1 END "
-                        "WHERE quantity = 0 AND type='item'"
+                        "WHERE quantity = 0 AND type='item' AND COALESCE(shop_dismissed, 0) = 0"
                     )
                     count = cursor.rowcount
                     await db.commit()

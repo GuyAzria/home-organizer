@@ -11,6 +11,9 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [ADDED v2026.12.27 | 2026-12-13] Purpose: five icons for the dashboard
+//   cards - dashboard, chart, hourglass, trending_up and open_in_new. Drawn
+//   here as plain shapes, nothing fetched (RULE 16).
 // [FIXED v2026.10.7 | 2026-10-07] Purpose: two icons that said the wrong
 //   thing.
 //
@@ -22,10 +25,6 @@
 //   And `tag` is new, for the categories row in the gear menu. That row used
 //   `item`, which is a gift box with a ribbon, and on a row that means labels
 //   it reads as a present. The gift box goes back to meaning an item.
-// [ADDED v2026.10.5 | 2026-10-05] Purpose: a spanner, for the barcode page.
-//
-//   settings is a gear and already means the panel's own preferences. A spanner
-//   reads as "adjust how this works" and is what the lookup-order sheet needed.
 
 /**
  * Icon Library
@@ -84,7 +83,16 @@ export const ICONS = {
   // the middle. A plain cube reads as a 3D shape rather than as a box.
   box: '<svg viewBox="0 0 24 24"><path d="M20 4H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1zm-9 14H6V9h5v9zm7 0h-5V9h5v9zM19 7H5V6h14v1z"/></svg>',
   dots: '<svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
-  barcode: '<svg  viewBox="0 0 24 24"><path fill="currentColor" d="M2,6H4V18H2V6M5,6H6V18H5V6M7,6H10V18H7V6M11,6H12V18H11V6M13,6H16V18H13V6M17,6H20V18H17V6M21,6H22V18H21V6Z" /></svg>'
+  barcode: '<svg  viewBox="0 0 24 24"><path fill="currentColor" d="M2,6H4V18H2V6M5,6H6V18H5V6M7,6H10V18H7V6M11,6H12V18H11V6M13,6H16V18H13V6M17,6H20V18H17V6M21,6H22V18H21V6Z" /></svg>',
+  // [ADDED v2026.12.27] The dashboard cards. Plain geometry drawn for this
+  // file - four tiles for "a dashboard", three bars on a baseline for the
+  // spending chart, an hourglass for expiry, a rising line for prices, and
+  // an arrow leaving a box for "open in the panel".
+  dashboard: '<svg viewBox="0 0 24 24"><path d="M3 3h8v10H3V3zm10 0h8v6h-8V3zM3 15h8v6H3v-6zm10-4h8v10h-8V11z"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M3 20h18v2H3v-2zM5 11h3v8H5v-8zm5.5-6h3v14h-3V5zM16 8h3v11h-3V8z"/></svg>',
+  hourglass: '<svg viewBox="0 0 24 24"><path d="M6 2h12v2h-1.2l-4 8 4 8H18v2H6v-2h1.2l4-8-4-8H6V2z"/></svg>',
+  trending_up: '<svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/></svg>',
+  open_in_new: '<svg viewBox="0 0 24 24"><path d="M14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7zm5 16H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7z"/></svg>'
 }
 
 export const ICON_LIB = {

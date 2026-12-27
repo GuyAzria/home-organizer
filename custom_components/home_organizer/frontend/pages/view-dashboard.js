@@ -11,6 +11,25 @@
 // FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 // more details. <https://www.gnu.org/licenses/>.
 //
+// [FIXED v2026.12.27 | 2026-12-13] Purpose: the stored-copy-first rule
+//   is a method of its own, ensureDashboardData, so the dashboard cards in
+//   Home Assistant follow it from the same code instead of a copy of it
+//   (RULE 33d). renderDashboardView calls it where the block used to be.
+//
+//   FIXED ON THE WAY: a dashboard query that failed was asked again on every
+//   render, and loadDashboard renders - so one backend error became requests
+//   without end, found by the cards' tests hanging on exactly that case. A
+//   failed load is now retried once per check: when the database changes
+//   (markDashboardStale) or a card comes back on screen. The error stays on
+//   screen in between, as it was meant to. The first load with nothing
+//   stored also no longer asks twice in a row.
+//
+//   2026-12-14, same release: how many things are expiring is
+//   expiringCounts, read from the count the backend now sends. The tile and
+//   the chip used the length of the list, which stops at 60, so a house
+//   with 75 said 60 - and the Expiring soon card, which shows the true
+//   count, would have disagreed with the Home at a glance card beside it.
+//   daysUntil moved here from the cards, which use it through this mixin.
 // [MODIFIED v2026.10.9 | 2026-10-09] Purpose: the year is ONE wave, not
 //   twelve bars.
 //
@@ -44,39 +63,8 @@
 //
 //   The SVG is assembled with createElementNS. Nothing in it is user text,
 //   and a markup string is how that stops being true (RULE 15).
-// [ADDED v2026.10.8 | 2026-10-08] Purpose: a breakdown row opens the items
-//   behind it.
-//
-//   "Where the money went" named a category and stopped there. The row is
-//   now a button, and openCategoryItems fills localData.items with
-//   everything filed under that category so renderSearchView draws it -
-//   which means the rows are the real createItemRow and a tap opens the
-//   real item editor, not a copy of either (RULE 33a.6, RULE 33d).
-//
-//   NO NEW MODE FLAG. isFooMode has shipped broken three times here
-//   (RULE 33a.1) and isSearch alone is set or cleared in eighteen places.
-//   The marker is localData.category_view, and localData is replaced
-//   wholesale by fetchData on every navigation, so it cannot outlive the
-//   screen and there is nothing to remember to clear.
-//
-//   THE CATEGORY IS MATCHED AS STORED, never as the translated label. The
-//   chart groups purchase_history.category and an item carries
-//   items.category; they are the same string. Matching the label would
-//   empty the screen the moment a category is renamed (RULE 20).
-//
-//   Only a row with something behind it is a button: the remainder is an
-//   arithmetic residue, the no-receipt row is not a category, and a service
-//   bucket is a different vocabulary entirely (see topicName).
-//
-//   FIXED IN THE SAME RELEASE: the first cut replaced localData with four
-//   keys. localData is not just a list of items - `categories` is what the
-//   category dropdown reads through its getter, `hierarchy` is what the room
-//   and location pickers read - so the editor opened from this screen had an
-//   empty dropdown and empty pickers. It now keeps what it was given and
-//   replaces only the view, spread rather than copied key by key, because a
-//   list of keys is what goes stale when the payload grows a field.
 
-import { ICONS } from '../organizer-icon.js?v=10.11.122';
+import { ICONS } from '../organizer-icon.js?v=10.11.123';
 
 // THE CHART'S TWO COLOURS, AS TOKENS RATHER THAN HEX.
 //
@@ -204,6 +192,31 @@ export const DashboardMixin = (Base) => class extends Base {
     return names.sort((a, b) => by[b] - by[a])[0];
   }
 
+  // [ADDED v2026.12.27] The stored copy first, then one quiet check -
+  // see renderDashboardView, which explains why. A method of its own because
+  // the dashboard cards in Home Assistant follow the same rule, and a second
+  // copy of it is how the two would come to disagree (RULE 33d).
+  ensureDashboardData() {
+    if (!this.dashboardData) {
+      const cached = this.readDashboardCache(this.dashboardYear);
+      if (cached) {
+        this.dashboardData = cached;
+        if (cached.year) this.dashboardYear = Number(cached.year);
+      }
+    }
+    if (!this.dashboardData && !this.dashboardBusy) {
+      // Once per check, never once per render: loadDashboard renders, so a
+      // query that keeps failing would otherwise be asked again for ever.
+      if (this.dashboardError && this.dashboardChecked) return;
+      this.dashboardChecked = true;
+      this.loadDashboard();
+    } else if (this.dashboardData && !this.dashboardChecked && !this.dashboardBusy) {
+      // Set BEFORE the call: loadDashboard renders, which returns here.
+      this.dashboardChecked = true;
+      this.loadDashboard(true);
+    }
+  }
+
   renderDashboardView(content) {
     content.style.padding = '0';
     content.style.display = 'block';
@@ -215,20 +228,7 @@ export const DashboardMixin = (Base) => class extends Base {
     // because the database can change while this panel is shut, so the event
     // that clears the cache is not always heard. A differing answer replaces
     // what is drawn; an identical one changes nothing visible.
-    if (!this.dashboardData) {
-      const cached = this.readDashboardCache(this.dashboardYear);
-      if (cached) {
-        this.dashboardData = cached;
-        if (cached.year) this.dashboardYear = Number(cached.year);
-      }
-    }
-    if (!this.dashboardData && !this.dashboardBusy) {
-      this.loadDashboard();
-    } else if (this.dashboardData && !this.dashboardChecked && !this.dashboardBusy) {
-      // Set BEFORE the call: loadDashboard renders, which returns here.
-      this.dashboardChecked = true;
-      this.loadDashboard(true);
-    }
+    this.ensureDashboardData();
 
     const wrap = document.createElement('div');
     wrap.className = 'dash-wrap';
@@ -933,7 +933,7 @@ export const DashboardMixin = (Base) => class extends Base {
     const c = d.counts || {};
     const byCat = c.by_category || {};
     const rec = d.recipes || {};
-    const expiring = (d.expiring || []).length;
+    const expiring = this.expiringCounts(d).total;
     const n = k => Number(byCat[k] || 0);
 
     [['items', c.items || 0, this._t('dash_items', 'Items'), 'locations'],
@@ -962,6 +962,39 @@ export const DashboardMixin = (Base) => class extends Base {
       grid.appendChild(el);
     });
     return grid;
+  }
+
+  // [ADDED v2026.12.27] Whole days from today to a YYYY-MM-DD date, in the
+  // browser's calendar; negative once it has passed, null when unreadable.
+  daysUntil(dateText) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateText || ''));
+    if (!m) return null;
+    const then = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const now = new Date();
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((then - today) / 86400000);
+  }
+
+  // [ADDED v2026.12.27] How many things have expired, and how many expire
+  // within the window, counted by the backend over EVERY item. The list
+  // beside it stops at 60, so its length is a count only for a stored copy
+  // from before the backend sent one - drawn for the moment it takes the
+  // fresh answer to replace it.
+  expiringCounts(d) {
+    const c = d && d.expiring_counts;
+    let total, expired;
+    if (c && typeof c === 'object') {
+      total = Math.max(0, Number(c.total) || 0);
+      expired = Math.min(total, Math.max(0, Number(c.expired) || 0));
+    } else {
+      const rows = (d && Array.isArray(d.expiring)) ? d.expiring : [];
+      total = rows.length;
+      expired = rows.filter(r => {
+        const n = this.daysUntil(r && r.expiry_date);
+        return n !== null && n < 0;
+      }).length;
+    }
+    return { total, expired, upcoming: total - expired };
   }
 
   // The expiry tile opens its list here rather than navigating: its whole
@@ -1011,7 +1044,7 @@ export const DashboardMixin = (Base) => class extends Base {
   dashAttentionSection(d) {
     const c = d.counts || {};
     const chips = [
-      ['expiry', (d.expiring || []).length,
+      ['expiry', this.expiringCounts(d).total,
        this._t('dash_expiring', 'Expiring soon'), true],
       ['review', c.pending || 0,
        this._t('dash_awaiting', 'Awaiting review'), true],

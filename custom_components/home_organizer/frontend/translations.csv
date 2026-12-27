@@ -50,38 +50,95 @@ cat_suggest_msg,Nothing here fits this item. Open a new category?,אין קטג�
 cat_suggest_yes,Create,צור,Crea,Crear,Créer,إنشاء,Создать
 cat_suggest_no,Not now,לא עכשיו,Non ora,Ahora no,Pas maintenant,ليس الآن,Не сейчас
 stylist,Stylist,סטייליסט,Stilista,Estilista,Styliste,مصمم الأزياء,Стилист
-dash_attention,Needs attention,דורש טיפול,Da gestire,Requiere atencion,A traiter,يتطلب انتباها,Требует внимания
+dash_attention,Needs attention,דורש טיפול,Da gestire,Requiere atención,À traiter,يتطلب انتباها,Требует внимания
 dash_awaiting,Awaiting review,ממתינים לאישור,In attesa,Pendientes,En attente,بانتظار المراجعة,Ждут проверки
 dash_all_clear,Nothing needs attention,הכל תקין,Tutto a posto,Todo en orden,Tout va bien,كل شيء على ما يرام,Все в порядке
-dash_price_up,Went up in price,מוצרים שהתייקרו,Aumentati di prezzo,Subieron de precio,Ont augmente,ارتفعت أسعارها,Подорожали
-dash_spend_year,Spending by month,הוצאות לפי חודש,Spese per mese,Gastos por mes,Depenses par mois,الإنفاق حسب الشهر,Расходы по месяцам
-dash_no_spend_year,No receipts recorded in this year,אין חשבוניות בשנה זו,Nessuna ricevuta in questo anno,Sin recibos en este ano,Aucun recu cette annee,لا توجد فواتير في هذه السنة,Нет чеков за этот год
+dash_price_up,Went up in price,מוצרים שהתייקרו,Aumentati di prezzo,Subieron de precio,Ont augmenté,ارتفعت أسعارها,Подорожали
+dash_spend_year,Spending by month,הוצאות לפי חודש,Spese per mese,Gastos por mes,Dépenses par mois,الإنفاق حسب الشهر,Расходы по месяцам
+dash_no_spend_year,No receipts recorded in this year,אין חשבוניות בשנה זו,Nessuna ricevuta in questo anno,Sin recibos en este año,Aucun reçu cette année,لا توجد فواتير في هذه السنة,Нет чеков за этот год
 dash_legend_month,Monthly total,סך החודש,Totale mensile,Total del mes,Total du mois,إجمالي الشهر,Итог за месяц
 dash_legend_now,Current month,החודש הנוכחי,Mese corrente,Mes actual,Mois en cours,الشهر الحالي,Текущий месяц
-dash_by_topic,By topic,לפי נושא,Per categoria,Por categoria,Par categorie,حسب الفئة,По категориям
+dash_by_topic,By topic,לפי נושא,Per categoria,Por categoría,Par catégorie,حسب الفئة,По категориям
 dash_topic_diff,Discounts and rounding,הנחות ועיגולים,Sconti e arrotondamenti,Descuentos y redondeo,Remises et arrondis,خصومات وتقريب,Скидки и округление
-dash_topic_manual,Items with no receipt,פריטים ללא חשבונית,Articoli senza ricevuta,Articulos sin recibo,Articles sans recu,أصناف بدون فاتورة,Товары без чека
-dash_year,Year,שנה,Anno,Ano,Annee,السنة,Год
-dash_gap,Not counted here,לא נספר כאן,Non conteggiato,No contabilizado,Non compte,غير محتسب هنا,Не учтено здесь
+dash_topic_manual,Items with no receipt,פריטים ללא חשבונית,Articoli senza ricevuta,Artículos sin recibo,Articles sans reçu,أصناف بدون فاتورة,Товары без чека
+dash_year,Year,שנה,Anno,Año,Année,السنة,Год
+dash_gap,Not counted here,לא נספר כאן,Non conteggiato,No contabilizado,Non compté,غير محتسب هنا,Не учтено здесь
 dash_gap_review,awaiting review,ממתין לאישור,in attesa,pendiente,en attente,بانتظار المراجعة,ждёт проверки
 dash_gap_undated,with no date,ללא תאריך,senza data,sin fecha,sans date,بدون تاريخ,без даты
-dash_untagged,Untagged,ללא תיוג,Senza categoria,Sin categoria,Sans categorie,Untagged,Untagged
-dash_items,Items,פריטים,Articoli,Articulos,Articles,Items,Items
-dash_cosmetics,Cosmetics,קוסמטיקה,Cosmetici,Cosmetica,Cosmetiques,Cosmetics,Cosmetics
-dash_out_of_stock,Out of stock,חסר במלאי,Esauriti,Agotados,En rupture,Out of stock,Out of stock
-dash_expiring,Expiring soon,פג תוקף בקרוב,In scadenza,Por caducar,Bientot perimes,Expiring soon,Expiring soon
-dash_nothing_expiring,Nothing expiring soon,אין מוצרים שפג תוקפם,Nulla in scadenza,Nada por caducar,Rien a perimer,Nothing expiring soon,Nothing expiring soon
-exp_Groceries,Groceries,מזון,Alimentari,Alimentacion,Alimentation,Groceries,Groceries
-exp_Cosmetics,Cosmetics,קוסמטיקה,Cosmetici,Cosmetica,Cosmetiques,Cosmetics,Cosmetics
-exp_Fuel,Fuel,דלק,Carburante,Combustible,Carburant,Fuel,Fuel
-exp_Restaurants,Restaurants,מסעדות,Ristoranti,Restaurantes,Restaurants,Restaurants,Restaurants
-exp_Travel,Travel,חופשה,Viaggi,Viajes,Voyages,Travel,Travel
-exp_Health,Health,בריאות,Salute,Salud,Sante,Health,Health
-exp_Home,Home,בית,Casa,Hogar,Maison,Home,Home
-exp_Utilities,Utilities,חשבונות,Utenze,Servicios,Services,Utilities,Utilities
-exp_Clothing,Clothing,הלבשה,Abbigliamento,Ropa,Vetements,Clothing,Clothing
-exp_Other,Other,אחר,Altro,Otros,Autres,Other,Other
-barcode_scanner,Barcode Scanner,סורק ברקוד,Scanner codici,Escaner de codigos,Scanner de codes,ماسح الباركود,Сканер штрихкодов
+dash_untagged,Untagged,ללא תיוג,Senza categoria,Sin categoría,Sans catégorie,بدون تصنيف,Без категории
+dash_items,Items,פריטים,Articoli,Artículos,Articles,العناصر,Предметы
+dash_cosmetics,Cosmetics,קוסמטיקה,Cosmetici,Cosmética,Cosmétiques,مستحضرات التجميل,Косметика
+dash_out_of_stock,Out of stock,חסר במלאי,Esauriti,Agotados,En rupture,نفد من المخزون,Нет в наличии
+dash_expiring,Expiring soon,פג תוקף בקרוב,In scadenza,Por caducar,Bientôt périmés,تنتهي صلاحيتها قريبًا,Скоро истекает срок
+dash_nothing_expiring,Nothing expiring soon,אין מוצרים שתוקפם מתקרב,Nulla in scadenza,Nada por caducar,Rien ne périme bientôt,لا شيء تنتهي صلاحيته قريبًا,Скоро ничего не истекает
+exp_Groceries,Groceries,מזון,Alimentari,Alimentación,Alimentation,بقالة,Продукты
+exp_Cosmetics,Cosmetics,קוסמטיקה,Cosmetici,Cosmética,Cosmétiques,مستحضرات التجميل,Косметика
+exp_Fuel,Fuel,דלק,Carburante,Combustible,Carburant,وقود,Топливо
+exp_Restaurants,Restaurants,מסעדות,Ristoranti,Restaurantes,Restaurants,مطاعم,Рестораны
+exp_Travel,Travel,חופשה,Viaggi,Viajes,Voyages,سفر,Путешествия
+exp_Health,Health,בריאות,Salute,Salud,Santé,صحة,Здоровье
+exp_Home,Home,בית,Casa,Hogar,Maison,المنزل,Дом
+exp_Utilities,Utilities,חשבונות,Utenze,Servicios,Services,فواتير الخدمات,Коммунальные услуги
+exp_Clothing,Clothing,הלבשה,Abbigliamento,Ropa,Vêtements,ملابس,Одежда
+exp_Other,Other,אחר,Altro,Otros,Autres,أخرى,Другое
+cards_menu,Dashboard cards,כרטיסים ללוח המחוונים,Schede per la plancia,Tarjetas para el panel de control,Cartes du tableau de bord,بطاقات لوحة المعلومات,Карточки для панели
+cards_title,Dashboard cards,כרטיסים ללוח המחוונים,Schede per la plancia,Tarjetas para el panel de control,Cartes du tableau de bord,بطاقات لوحة المعلومات,Карточки для панели
+cards_intro,Put Home Organizer on a Home Assistant dashboard. Every card updates by itself when something changes in the house.,הוסיפו את Home Organizer ללוח מחוונים של Home Assistant. כל כרטיס מתעדכן מעצמו כשמשהו משתנה בבית.,Porta Home Organizer su una plancia di Home Assistant. Ogni scheda si aggiorna da sola quando qualcosa cambia in casa.,Lleva Home Organizer a un panel de control de Home Assistant. Cada tarjeta se actualiza sola cuando algo cambia en casa.,Affichez Home Organizer sur un tableau de bord Home Assistant. Chaque carte se met à jour d'elle-même quand quelque chose change dans la maison.,أضف Home Organizer إلى لوحة معلومات في Home Assistant. تتحدّث كل بطاقة تلقائيًا عندما يتغيّر شيء في المنزل.,"Разместите Home Organizer на панели Home Assistant. Каждая карточка обновляется сама, когда в доме что-то меняется."
+cards_dashboard,Dashboard,לוח מחוונים,Plancia,Panel de control,Tableau de bord,لوحة المعلومات,Панель
+cards_view,View,תצוגה,Vista,Vista,Vue,العرض,Вкладка
+cards_default_dashboard,Overview,סקירה כללית,Panoramica,Resumen,Aperçu,نظرة عامة,Обзор
+cards_add,Add to dashboard,הוספה ללוח המחוונים,Aggiungi alla plancia,Añadir al panel de control,Ajouter au tableau de bord,إضافة إلى لوحة المعلومات,Добавить на панель
+cards_added,Added. The card updates by itself.,נוסף. הכרטיס מתעדכן מעצמו.,Aggiunta. La scheda si aggiorna da sola.,Añadida. La tarjeta se actualiza sola.,Ajoutée. La carte se met à jour d'elle-même.,تمت الإضافة. تتحدّث البطاقة تلقائيًا.,Добавлено. Карточка обновляется сама.
+cards_open_dashboard,Open the dashboard,פתיחת לוח המחוונים,Apri la plancia,Abrir el panel de control,Ouvrir le tableau de bord,فتح لوحة المعلومات,Открыть панель
+cards_admin_only,Only a Home Assistant administrator can change a dashboard.,שינוי לוח מחוונים אפשרי רק למנהלי Home Assistant.,Solo un amministratore di Home Assistant può modificare una plancia.,Solo un administrador de Home Assistant puede cambiar un panel de control.,Seul un administrateur de Home Assistant peut modifier un tableau de bord.,يمكن لمسؤول Home Assistant فقط تغيير لوحة المعلومات.,Изменять панели может только администратор Home Assistant.
+cards_yaml,Dashboards written in YAML are not listed: they can only be changed in their file.,לוחות מחוונים שנכתבו ב-YAML אינם מופיעים ברשימה: אפשר לשנות אותם רק בקובץ שלהם.,Le plance scritte in YAML non sono elencate: si possono modificare solo nel loro file.,Los paneles de control escritos en YAML no aparecen: solo se pueden cambiar en su archivo.,Les tableaux de bord écrits en YAML ne sont pas listés : ils ne se modifient que dans leur fichier.,لوحات المعلومات المكتوبة بصيغة YAML غير مدرجة: لا يمكن تغييرها إلا في ملفها.,"Панели, описанные в YAML, не показаны: их можно изменить только в их файле."
+cards_auto,"Home Assistant builds this dashboard by itself. Open it, edit it and take control, then add the card here.","את לוח המחוונים הזה Home Assistant בונה בעצמו. פתחו אותו, עברו לעריכה ובחרו לקחת שליטה, ואז הוסיפו כאן את הכרטיס.","Home Assistant crea questa plancia da solo. Aprila, modificala e prendine il controllo, poi aggiungi qui la scheda.","Home Assistant genera este panel de control por sí mismo. Ábrelo, edítalo y toma el control; después añade aquí la tarjeta.","Home Assistant génère ce tableau de bord lui-même. Ouvrez-le, modifiez-le et prenez-en le contrôle, puis ajoutez la carte ici.",ينشئ Home Assistant لوحة المعلومات هذه تلقائيًا. افتحها وعدّلها وتولَّ التحكم فيها، ثم أضف البطاقة من هنا.,"Эту панель Home Assistant создаёт сам. Откройте её, перейдите к редактированию и возьмите управление на себя, затем добавьте карточку здесь."
+cards_no_views,This dashboard has no view that can take another card.,בלוח המחוונים הזה אין תצוגה שאפשר להוסיף לה כרטיס.,Questa plancia non ha una vista che possa accogliere un'altra scheda.,Este panel de control no tiene ninguna vista que admita otra tarjeta.,Ce tableau de bord n'a aucune vue pouvant accueillir une autre carte.,لا تحتوي لوحة المعلومات هذه على عرض يتّسع لبطاقة أخرى.,"На этой панели нет вкладки, куда можно добавить ещё одну карточку."
+cards_hidden_views,Views that cannot take another card are not listed.,תצוגות שאי אפשר להוסיף להן כרטיס אינן מופיעות ברשימה.,Le viste che non possono accogliere un'altra scheda non sono elencate.,No aparecen las vistas que no admiten otra tarjeta.,Les vues qui ne peuvent pas accueillir une autre carte ne sont pas listées.,العروض التي لا تتّسع لبطاقة أخرى غير مدرجة.,"Вкладки, куда нельзя добавить карточку, не показаны."
+cards_view_changed,The dashboard changed in the meantime. Choose the view again.,לוח המחוונים השתנה בינתיים. בחרו את התצוגה מחדש.,Nel frattempo la plancia è cambiata. Scegli di nuovo la vista.,El panel de control ha cambiado mientras tanto. Vuelve a elegir la vista.,Le tableau de bord a changé entre-temps. Choisissez à nouveau la vue.,تغيّرت لوحة المعلومات في هذه الأثناء. اختر العرض مرة أخرى.,Панель за это время изменилась. Выберите вкладку ещё раз.
+cards_failed,The card was not added.,הכרטיס לא נוסף.,La scheda non è stata aggiunta.,La tarjeta no se ha añadido.,La carte n'a pas été ajoutée.,لم تتم إضافة البطاقة.,Карточка не добавлена.
+cards_load_failed,The dashboards could not be read.,לא ניתן היה לקרוא את לוחות המחוונים.,Impossibile leggere le plance.,No se han podido leer los paneles de control.,Impossible de lire les tableaux de bord.,تعذّرت قراءة لوحات المعلومات.,Не удалось прочитать панели.
+cards_restart,Restart Home Assistant once so that the cards can be shown.,הפעילו מחדש את Home Assistant פעם אחת כדי שהכרטיסים יוצגו.,Riavvia Home Assistant una volta perché le schede possano essere mostrate.,Reinicia Home Assistant una vez para que se puedan mostrar las tarjetas.,Redémarrez Home Assistant une fois pour que les cartes puissent s'afficher.,أعد تشغيل Home Assistant مرة واحدة حتى تظهر البطاقات.,"Перезапустите Home Assistant один раз, чтобы карточки могли отображаться."
+card_shopping_name,Shopping list,רשימת קניות,Lista della spesa,Lista de la compra,Liste de courses,قائمة التسوق,Список покупок
+card_shopping_desc,"What is left to buy, by category. Tap the tick when it is bought.","מה שנשאר לקנות, לפי קטגוריות. לחצו על ✓ כשמוצר נקנה.","Cosa resta da comprare, per categoria. Tocca la spunta quando è comprato.","Lo que queda por comprar, por categoría. Toca la marca cuando esté comprado.","Ce qui reste à acheter, par catégorie. Touchez la coche une fois l'article acheté.",ما تبقّى للشراء، حسب الفئة. اضغط على علامة ✓ عند الشراء.,"Что осталось купить, по категориям. Нажмите на галочку, когда товар куплен."
+card_spend_name,Spending,הוצאות,Spese,Gastos,Dépenses,الإنفاق,Расходы
+card_spend_desc,"The monthly spending chart from the home screen, by category.","גרף ההוצאות החודשי מהמסך הראשי, לפי קטגוריות.","Il grafico mensile delle spese della schermata principale, per categoria.","El gráfico mensual de gastos de la pantalla principal, por categoría.","Le graphique mensuel des dépenses de l'écran d'accueil, par catégorie.",مخطط الإنفاق الشهري من الشاشة الرئيسية، حسب الفئة.,"Ежемесячный график расходов с главного экрана, по категориям."
+card_expiring_name,Expiring soon,תוקף מתקרב,In scadenza,Por caducar,Bientôt périmés,تنتهي صلاحيتها قريبًا,Скоро истекает срок
+card_expiring_desc,"What has expired or expires in the next 30 days, and where it is.","מה שפג תוקפו או יפוג ב-30 הימים הקרובים, ואיפה הוא נמצא.","Cosa è scaduto o scade nei prossimi 30 giorni, e dove si trova.","Lo que ha caducado o caduca en los próximos 30 días, y dónde está.","Ce qui est périmé ou le sera dans les 30 prochains jours, et où cela se trouve.",ما انتهت صلاحيته أو تنتهي خلال الأيام الـ30 القادمة، ومكانه.,"Что уже просрочено или истекает в ближайшие 30 дней, и где это лежит."
+card_expiring_upcoming,In the next 30 days,ב-30 הימים הקרובים,Nei prossimi 30 giorni,En los próximos 30 días,Dans les 30 prochains jours,خلال الأيام الـ30 القادمة,В ближайшие 30 дней
+card_expiring_expired,Already expired,תוקפם כבר פג,Già scaduti,Ya caducados,Déjà périmés,انتهت صلاحيتها,Уже просрочено
+card_expiring_show,Show the list,הצגת הרשימה,Mostra l'elenco,Mostrar la lista,Afficher la liste,عرض القائمة,Показать список
+card_expiring_hide,Hide the list,הסתרת הרשימה,Nascondi l'elenco,Ocultar la lista,Masquer la liste,إخفاء القائمة,Скрыть список
+card_expiring_partial,Showing {0} of {1}.,מוצגים {0} מתוך {1}.,Mostrati {0} su {1}.,Se muestran {0} de {1}.,{0} affichés sur {1}.,يتم عرض {0} من {1}.,Показано {0} из {1}.
+card_overview_name,Home at a glance,הבית במבט אחד,La casa a colpo d'occhio,La casa de un vistazo,La maison en un coup d'œil,المنزل في لمحة,Дом одним взглядом
+card_overview_desc,The counts from the home screen and what needs attention.,המספרים מהמסך הראשי ומה שדורש טיפול.,I conteggi della schermata principale e ciò che va gestito.,Los recuentos de la pantalla principal y lo que requiere atención.,Les chiffres de l'écran d'accueil et ce qui est à traiter.,الأعداد من الشاشة الرئيسية وما يتطلب الانتباه.,"Цифры с главного экрана и то, что требует внимания."
+card_prices_name,Price watch,מעקב מחירים,Controllo prezzi,Vigilancia de precios,Suivi des prix,مراقبة الأسعار,Отслеживание цен
+card_prices_desc,Products whose price went up since they were last bought.,מוצרים שהתייקרו מאז שנקנו בפעם הקודמת.,Prodotti il cui prezzo è aumentato dall'ultimo acquisto.,Productos cuyo precio ha subido desde la última compra.,Produits dont le prix a augmenté depuis le dernier achat.,منتجات ارتفع سعرها منذ آخر شراء.,"Товары, подорожавшие с прошлой покупки."
+card_search_name,Where is it?,איפה זה?,Dov'è?,¿Dónde está?,Où est-ce ?,أين هو؟,Где это?
+card_search_desc,Search the house and see which shelf a thing is on.,חפשו בבית וראו על איזה מדף נמצא כל דבר.,Cerca in casa e scopri su quale ripiano si trova una cosa.,Busca en la casa y mira en qué estante está cada cosa.,Cherchez dans la maison et voyez sur quelle étagère se trouve un objet.,ابحث في المنزل واعرف على أي رف يوجد الشيء.,Поиск по дому: на какой полке лежит вещь.
+card_shop_empty,Nothing to buy.,אין מה לקנות.,Niente da comprare.,Nada que comprar.,Rien à acheter.,لا شيء للشراء.,Покупать нечего.
+card_mark_bought,Bought,נקנה,Comprato,Comprado,Acheté,تم الشراء,Куплено
+card_mark_failed,Not updated - try again.,לא עודכן - נסו שוב.,Non aggiornato - riprova.,No se ha actualizado; inténtalo de nuevo.,Non mis à jour - réessayez.,لم يتم التحديث - حاول مرة أخرى.,Не обновлено - попробуйте ещё раз.
+card_shop_remove,Take off the list,הסרה מהרשימה,Togli dalla lista,Quitar de la lista,Retirer de la liste,إزالة من القائمة,Убрать из списка
+card_shop_removed,Taken off the list,הוסר מהרשימה,Tolto dalla lista,Quitado de la lista,Retiré de la liste,أُزيل من القائمة,Убрано из списка
+card_shop_undo,Undo,החזרה,Ripristina,Deshacer,Restaurer,تراجع,Вернуть
+card_shop_buy_all,Mark everything as bought,סימון הכל כנקנה,Segna tutto come comprato,Marcar todo como comprado,Tout marquer comme acheté,تم شراء الكل,Отметить всё как купленное
+card_shop_remove_all,Take everything off the list,הסרת הכל מהרשימה,Togli tutto dalla lista,Quitar todo de la lista,Tout retirer de la liste,إزالة الكل من القائمة,Убрать всё из списка
+card_shop_menu,List actions,פעולות לרשימה,Azioni sulla lista,Acciones de la lista,Actions sur la liste,إجراءات القائمة,Действия со списком
+card_shop_confirm_buy,Mark everything on the list as bought?,לסמן את כל מה שברשימה כנקנה?,Segnare tutto ciò che è nella lista come comprato?,¿Marcar todo lo de la lista como comprado?,Marquer tout ce qui est sur la liste comme acheté ?,هل تريد تحديد كل ما في القائمة على أنه تم شراؤه؟,Отметить всё в списке как купленное?
+card_shop_confirm_remove,Take everything off the list? The items stay in the house and come back when they run out again.,להסיר את כל הפריטים מהרשימה? הם יישארו בבית ויחזרו לרשימה כשייגמרו שוב.,Togliere tutto dalla lista? Gli articoli restano in casa e tornano nella lista quando finiscono di nuovo.,¿Quitar todo de la lista? Los artículos siguen en casa y vuelven a la lista cuando se acaban de nuevo.,Tout retirer de la liste ? Les articles restent à la maison et reviennent sur la liste quand ils sont de nouveau épuisés.,هل تريد إزالة كل شيء من القائمة؟ ستبقى العناصر في المنزل وستعود إلى القائمة عندما تنفد مرة أخرى.,"Убрать всё из списка? Товары останутся дома и вернутся в список, когда снова закончатся."
+card_shop_yes_buy,Mark as bought,סימון כנקנה,Segna come comprato,Marcar como comprado,Marquer comme acheté,تأكيد الشراء,Отметить как купленное
+card_shop_yes_remove,Take off,הסרה,Togli,Quitar,Retirer,إزالة,Убрать
+card_shop_removed_n,Taken off the list: {0},הוסרו מהרשימה: {0},Tolti dalla lista: {0},Quitados de la lista: {0},Retirés de la liste : {0},أُزيلت من القائمة: {0},Убрано из списка: {0}
+card_open_panel,Open Home Organizer,פתיחת Home Organizer,Apri Home Organizer,Abrir Home Organizer,Ouvrir Home Organizer,فتح Home Organizer,Открыть Home Organizer
+card_prices_empty,No price went up.,אין מוצרים שהתייקרו.,Nessun prezzo è aumentato.,Ningún precio ha subido.,Aucun prix n'a augmenté.,لم يرتفع أي سعر.,Ничего не подорожало.
+card_search_hint,What are you looking for?,מה מחפשים?,Cosa stai cercando?,¿Qué buscas?,Que cherchez-vous ?,عمّ تبحث؟,Что вы ищете?
+card_search_none,Not found in the house.,לא נמצא בבית.,Non trovato in casa.,No está en la casa.,Introuvable dans la maison.,غير موجود في المنزل.,В доме не найдено.
+card_show_more,Show {0} more,הצגת {0} נוספים,Mostra altri {0},Mostrar {0} más,Afficher {0} de plus,عرض {0} أخرى,Показать ещё {0}
+card_show_less,Show less,הצגת פחות,Mostra meno,Mostrar menos,Afficher moins,عرض أقل,Свернуть
+card_picker_name,Home Organizer – {0},Home Organizer – {0},Home Organizer – {0},Home Organizer – {0},Home Organizer – {0},Home Organizer – {0},Home Organizer – {0}
+card_editor_note,Nothing to set up. The card shows what is in Home Organizer and updates by itself.,אין מה להגדיר. הכרטיס מציג את מה שיש ב-Home Organizer ומתעדכן מעצמו.,Non c'è nulla da configurare. La scheda mostra ciò che c'è in Home Organizer e si aggiorna da sola.,No hay nada que configurar. La tarjeta muestra lo que hay en Home Organizer y se actualiza sola.,Rien à configurer. La carte affiche le contenu de Home Organizer et se met à jour d'elle-même.,لا يوجد ما يمكن إعداده. تعرض البطاقة ما يوجد في Home Organizer وتتحدّث تلقائيًا.,"Настраивать нечего. Карточка показывает то, что есть в Home Organizer, и обновляется сама."
+barcode_scanner,Barcode Scanner,סורק ברקוד,Scanner codici,Escáner de códigos,Scanner de codes,ماسح الباركود,Сканер штрихкодов
 locations,Locations,מיקומים,Posizioni,Ubicaciones,Emplacements,المواقع,Расположения
 ai_short,AI,AI,AI,AI,AI,AI,AI
 ai_draw_icon,Draw with AI,צייר עם AI,Disegna con l'IA,Dibujar con IA,Dessiner avec l'IA,ارسم بالذكاء الاصطناعي,Нарисовать с ИИ
@@ -801,6 +858,11 @@ sub_Vitamins,Vitamins,ויטמינים,Vitamine,Vitaminas,Vitamines,فيتامي
 cat_Cleaning,Cleaning,ניקיון,Pulizia,Limpieza,Nettoyage,تنظيف,Уборка
 cat_Home_Maintenance,Home Maintenance,תחזוקת הבית,Manutenzione casa,Mantenimiento del hogar,Entretien de la maison,صيانة المنزل,Обслуживание дома
 cat_First_Aid,First Aid,עזרה ראשונה,Primo soccorso,Primeros auxilios,Premiers secours,الإسعافات الأولية,Первая помощь
+cat_Tools,Tools,כלי עבודה,Attrezzi,Herramientas,Outils,أدوات,Инструменты
+cat_Medicines,Medicines,תרופות,Medicinali,Medicamentos,Médicaments,أدوية,Лекарства
+cat_Electronics,Electronics,אלקטרוניקה,Elettronica,Electrónica,Électronique,إلكترونيات,Электроника
+sub_Consumables,Consumables,מתכלים,Materiali di consumo,Consumibles,Consommables,مواد استهلاكية,Расходные материалы
+sub_First_Aid,First Aid,עזרה ראשונה,Primo soccorso,Primeros auxilios,Premiers secours,الإسعافات الأولية,Первая помощь
 cat_Toiletries,Toiletries,טואלטיקה,Articoli da toeletta,Artículos de aseo,Articles de toilette,لوازم الاستحمام,Туалетные принадлежности
 cat_Pharmacy,Pharmacy,פארמה,Farmacia,Farmacia,Pharmacie,صيدلية,Аптека
 sub_OTC_Medicines,OTC Medicines,תרופות ללא מרשם,Farmaci da banco,Medicamentos de venta libre,Médicaments en vente libre,أدوية بدون وصفة,"Лекарства, отпускаемые без рецепта"
