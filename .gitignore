@@ -39,6 +39,11 @@ htmlcov/
 .tox/
 .nox/
 
+# tests/ is in the repository; what its suites install is not (tests/README.md).
+tests/node_modules/
+tests/.pylib/
+tests/package-lock.json
+
 # Output of tools/ha_compliance_report.py --json
 report.json
 

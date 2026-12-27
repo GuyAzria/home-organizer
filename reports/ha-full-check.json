@@ -4,7 +4,7 @@
     "domain": "home_organizer",
     "python_files": 37,
     "javascript_files": 29,
-    "python_lines": 26125,
+    "python_lines": 26135,
     "integration_path": "custom_components\\home_organizer",
     "project_functions_indexed": 474
   },
@@ -96,8 +96,8 @@
     },
     {
       "check": "runtime test presence",
-      "status": "WARN",
-      "detail": "no tests directory"
+      "status": "PASS",
+      "detail": "6 pytest files"
     }
   ],
   "findings": [
@@ -126,17 +126,24 @@
       "evidence": ""
     },
     {
-      "severity": "WARN",
+      "severity": "INFO",
       "category": "Runtime tests",
-      "message": "No pytest directory found for 'home_organizer'.",
+      "message": "No obvious test coverage for services.",
       "location": "tests",
-      "fix": "Tests are recommended, not required for HACS submission.",
+      "fix": "",
+      "evidence": ""
+    },
+    {
+      "severity": "INFO",
+      "category": "Runtime tests",
+      "message": "No obvious test coverage for entities.",
+      "location": "tests",
+      "fix": "",
       "evidence": ""
     }
   ],
   "counts": {
-    "INFO": 3,
-    "WARN": 1
+    "INFO": 5
   },
-  "heuristic_risk_score": 93
+  "heuristic_risk_score": 97
 }

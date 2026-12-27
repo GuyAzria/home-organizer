@@ -49,6 +49,10 @@
 //   a live refresh used to drop a keyboard user onto the page. The two
 //   "everything" actions sit in a small ⋮ menu rather than as two large
 //   buttons in the header.
+//
+//   2026-12-27, same release: a card shows the language its Home Assistant
+//   user picked in Home Organizer on ANY device, read with the translation
+//   table before the first draw (card-i18n.js, loadUserLanguage).
 
 import { ICONS } from '../organizer-icon.js?v=10.11.123';
 import { UtilsMixin, categoryEmoji } from '../organizer-utils.js?v=10.11.123';
@@ -57,7 +61,8 @@ import { UIMixin } from '../organizer-ui.js?v=10.11.123';
 import { APIMixin } from '../organizer-api.js?v=10.11.123';
 import { DashboardMixin } from '../pages/view-dashboard.js?v=10.11.123';
 import { cardByKind } from './card-catalog.js?v=10.11.123';
-import { assetUrl, loadTranslationTable, pickLanguage } from './card-i18n.js?v=10.11.123';
+import { assetUrl, loadTranslationTable, loadUserLanguage, pickLanguage }
+  from './card-i18n.js?v=10.11.123';
 
 const PANEL_PATH = '/organizer';
 const SUBSCRIBE_TYPE = 'home_organizer/subscribe_updates';
@@ -208,7 +213,8 @@ export class CardController extends PanelParts {
   async start() {
     if (this.starting || this.ready) return;
     this.starting = true;
-    const table = await loadTranslationTable();
+    // Both at once: the user's saved language costs no time beyond the table.
+    const [table] = await Promise.all([loadTranslationTable(), loadUserLanguage(this._hass)]);
     this.translations = table.translations;
     this.availableLangs = table.langs;
     this.buildShell();
@@ -404,13 +410,13 @@ export class CardController extends PanelParts {
   lookSignature() {
     const h = this._hass || {};
     const dark = !!(h.themes && h.themes.darkMode);
-    const lang = pickLanguage(haLanguage(h), this.availableLangs);
+    const lang = pickLanguage(haLanguage(h), this.availableLangs, h);
     return (dark ? 'dark' : 'light') + '|' + lang;
   }
 
   applyLook() {
     const h = this._hass || {};
-    this.currentLang = pickLanguage(haLanguage(h), this.availableLangs);
+    this.currentLang = pickLanguage(haLanguage(h), this.availableLangs, h);
     const dir = (this.translations._direction && this.translations._direction[this.currentLang]) || 'ltr';
     const app = this.els.app;
     // The panel's own convention: a direction on the element and an .ltr

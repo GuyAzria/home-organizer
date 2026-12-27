@@ -1,0 +1,5 @@
+# Python packages the suites import. Install them beside the tests, so the
+# Python on the machine is left as it is:
+#   python -m pip install --target tests/.pylib -r tests/requirements.txt
+aiosqlite
+voluptuous

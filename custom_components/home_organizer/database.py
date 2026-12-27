@@ -30,6 +30,12 @@
 # // 0 for every existing row), the ho_shop_dismiss_clear trigger that lowers
 # // it when the item is restocked, async_set_shopping_dismissed to set and
 # // clear it, and the shopping-list query leaves such items out.
+# //
+# // 2026-12-27, same release: the home screen's Shopping List count
+# // (counts.shopping, also on the Home at a glance card) counted every item
+# // with order_qty > 0 - the default is 1, so nearly the whole house. It
+# // now counts what the list shows: quantity = 0, type 'item', not taken
+# // off the list. Read only; nothing is written.
 # // [FIXED v2026.10.14 | 2026-10-14] Purpose: a receipt with no date on it
 # // was in no period of the receipts tab.
 # //
@@ -2310,9 +2316,13 @@ async def async_get_dashboard_data(hass, year=None, expiry_days=30,
                 "SELECT COUNT(*) FROM items WHERE type='item' AND quantity <= 0"
             ) as cur:
                 out["counts"]["out_of_stock"] = (await cur.fetchone())[0]
+            # [FIXED v2026.12.27] The shopping list's length: the same
+            # condition as the list itself (async_get_view_data, is_shopping).
+            # It counted order_qty > 0, which is 1 by default - nearly every
+            # item in the house, against a list holding one product.
             async with db.execute(
-                "SELECT COUNT(*) FROM items "
-                "WHERE type='item' AND COALESCE(order_qty, 0) > 0"
+                "SELECT COUNT(*) FROM items WHERE quantity = 0 AND type='item' "
+                "AND COALESCE(shop_dismissed, 0) = 0"
             ) as cur:
                 out["counts"]["shopping"] = (await cur.fetchone())[0]
             async with db.execute(

@@ -1,0 +1,12 @@
+{
+  "name": "home-organizer-tests",
+  "private": true,
+  "type": "module",
+  "description": "Regression suites for the Home Organizer frontend. Not part of the integration: the release zip holds custom_components/home_organizer only.",
+  "scripts": {
+    "test": "python run_all.py"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}

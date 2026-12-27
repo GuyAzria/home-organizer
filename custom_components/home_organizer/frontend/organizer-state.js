@@ -23,6 +23,13 @@
 //   already picked in Home Organizer is never changed. defaultUiLanguage is
 //   also what the dashboard cards use (cards/card-i18n.js), so a card and the
 //   panel cannot open in two different languages (RULE 33d).
+//
+//   2026-12-27, same release: the language is kept per Home Assistant USER,
+//   not per device. A pick is saved in Home Assistant's own per-user store
+//   (frontend/set_user_data, key home_organizer_language) and read back on
+//   every device; localStorage is now this device's copy of it. A user with
+//   nothing saved yet keeps what this device showed, which is saved as
+//   theirs. A page that could not read the saved language writes nothing.
 // [ADDED v2026.10.7 | 2026-10-07] Purpose: the wizard's catalogue of
 //   translations, fetched when it opens rather than at boot.
 //
@@ -49,6 +56,74 @@ const NAV_VERSION = 1;
 export function defaultUiLanguage(haLanguage, langs) {
   const base = String(haLanguage || '').split('-')[0].toLowerCase();
   return base && Array.isArray(langs) && langs.indexOf(base) !== -1 ? base : 'en';
+}
+
+// [ADDED v2026.12.27] The language each Home Assistant USER picked in Home
+// Organizer, kept by Home Assistant in that user's own store:
+// frontend/get_user_data and frontend/set_user_data, which 2024.7 already has,
+// which every logged-in user may call, and which only ever reach the caller's
+// own data (core: frontend/storage.py, keyed by connection.user.id). It
+// follows the user to every device and browser. localStorage stays as this
+// device's copy, so the first paint does not wait for the server.
+//
+// Read once per connection - a page has one, for one user - and shared by
+// the panel and every card on the page. The stored value is untrusted: only
+// a plain language code is accepted, and a caller uses it only when
+// translations.csv has a column for it.
+export const USER_LANGUAGE_KEY = 'home_organizer_language';
+const LANGUAGE_CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
+const userLanguages = new WeakMap();
+
+function userLanguageState(hass) {
+  const conn = hass && hass.connection;
+  if (!conn || typeof conn !== 'object') return null;
+  let s = userLanguages.get(conn);
+  if (!s) {
+    s = { value: null, read: null, saves: 0 };
+    userLanguages.set(conn, s);
+  }
+  return s;
+}
+
+// The user's language as far as this page knows: what the read returned, or
+// what was saved since. null when nothing is known.
+export function knownUserLanguage(hass) {
+  const s = userLanguageState(hass);
+  return s ? s.value : null;
+}
+
+// One read per connection; every caller shares it. A failed read is tried
+// again by the next caller, and is never taken to mean "nothing saved".
+export function readUserLanguage(hass) {
+  const s = userLanguageState(hass);
+  if (!s || typeof hass.callWS !== 'function') {
+    return Promise.reject(new Error('no Home Assistant connection'));
+  }
+  if (s.read) return s.read;
+  const saves = s.saves;
+  const read = Promise.resolve()
+    .then(() => hass.callWS({ type: 'frontend/get_user_data', key: USER_LANGUAGE_KEY }))
+    .then(res => {
+      const v = res && res.value;
+      // A pick saved while the read was out is newer than its answer.
+      if (s.saves === saves) s.value = (typeof v === 'string' && LANGUAGE_CODE.test(v)) ? v : null;
+      return s.value;
+    });
+  s.read = read;
+  read.catch(() => { if (s.read === read) s.read = null; });
+  return read;
+}
+
+// Saves a language as this user's. The caller has checked it against the
+// table; nothing else is ever written under the key.
+export function saveUserLanguage(hass, lang) {
+  const s = userLanguageState(hass);
+  if (!s || typeof hass.callWS !== 'function' || !LANGUAGE_CODE.test(String(lang))) {
+    return Promise.reject(new Error('not saved'));
+  }
+  s.saves++;
+  s.value = lang;
+  return hass.callWS({ type: 'frontend/set_user_data', key: USER_LANGUAGE_KEY, value: lang });
 }
 
 export const StateMixin = (Base) => class extends Base {
@@ -407,16 +482,24 @@ export const StateMixin = (Base) => class extends Base {
     fb('stylist',    { en: "Stylist", he: "סטייליסט", it: "Stilista", es: "Estilista", fr: "Styliste", ar: "مصمم أزياء" });
 
     // [FIXED v2026.12.27] Nobody has picked a language on this device yet:
-    // decided here, now that the table says which languages exist. Saved by
-    // changeLanguage, as a pick from the menu is.
+    // decided here, now that the table says which languages exist, and
+    // written to this device's copy, as a pick from the menu is.
+    //
+    // [MODIFIED v2026.12.27] The user's own language, when this page already
+    // knows it (a card read it first), comes before this device's copy; else
+    // it is read now and applied when it arrives (syncUserLanguage).
+    const h = this._hass;
     let picked = null;
     try { picked = localStorage.getItem('home_organizer_lang'); } catch (e) { picked = null; }
-    if (!picked) {
-      const h = this._hass;
+    const mine = knownUserLanguage(h);
+    if (mine && this.availableLangs.indexOf(mine) !== -1) {
+      this.currentLang = mine;
+    } else if (!picked) {
       this.currentLang = defaultUiLanguage(h && ((h.locale && h.locale.language) || h.language),
         this.availableLangs);
     }
-    this.changeLanguage(this.currentLang);
+    this.showLanguage(this.currentLang);
+    this.syncUserLanguage();
   }
 
   t(key, ...args) {
@@ -427,7 +510,61 @@ export const StateMixin = (Base) => class extends Base {
     return text;
   }
 
+  // [MODIFIED v2026.12.27] A language picked from the menu or the wizard:
+  // shown, and kept for this Home Assistant user.
   changeLanguage(lang) {
+    this.showLanguage(lang);
+    this.rememberUserLanguage(lang);
+  }
+
+  // Kept for this user - never before their saved language has been read: a
+  // page that has not heard the answer yet must not overwrite a choice made
+  // on another device. A pick made meanwhile is held, sent once the read is
+  // back, and wins over its answer, being newer.
+  rememberUserLanguage(lang) {
+    if (!this.userLanguageRead) {
+      this.userLanguageHeld = lang;
+      this.syncUserLanguage();
+      return;
+    }
+    if (lang === knownUserLanguage(this._hass)) return;
+    saveUserLanguage(this._hass, lang).catch(err =>
+      console.warn('[Home Organizer] the language could not be saved for this user:', err));
+  }
+
+  // The language this user picked, from Home Assistant (USER_LANGUAGE_KEY).
+  // Nothing saved for them yet: what this device shows becomes theirs - a
+  // language picked here before per-user languages existed, or the
+  // first-open default - so an update changes nobody's language.
+  async syncUserLanguage() {
+    const h = this._hass;
+    if (this.userLanguageRead || this.userLanguageReading) return;
+    if (!h || typeof h.callWS !== 'function') return;
+    this.userLanguageReading = true;
+    try {
+      await readUserLanguage(h);
+    } catch (err) {
+      // Unknown is not "none": nothing is saved, and this device's copy stays.
+      console.warn('[Home Organizer] the language saved for this user could not be read:', err);
+      return;
+    } finally {
+      this.userLanguageReading = false;
+    }
+    this.userLanguageRead = true;
+    const held = this.userLanguageHeld;
+    this.userLanguageHeld = null;
+    if (held) { this.rememberUserLanguage(held); return; }
+    const saved = knownUserLanguage(h);
+    if (saved && (this.availableLangs || []).indexOf(saved) !== -1) {
+      if (saved !== this.currentLang) this.showLanguage(saved);
+      return;
+    }
+    this.rememberUserLanguage(this.currentLang);
+  }
+
+  // The panel in a language. This device's copy is written; the user's own
+  // is changeLanguage's business.
+  showLanguage(lang) {
     this.currentLang = lang;
     localStorage.setItem('home_organizer_lang', lang);
     const dir = this.translations?._direction?.[lang] || 'ltr';

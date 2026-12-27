@@ -202,6 +202,12 @@ Open the **spanner** on the Barcode page to see the list. Each row has a number:
 * **Tap a category to see what is in it** — Every row of *Where the money went* is a button. It opens the items filed under that category, with a filter for its sub-categories, and every item opens the full editor — fix a quantity, a price or a category without leaving the page.
 * **The chart follows your categories** — Rename a category, or remove one and choose where its items go, and past purchases move with it, so an old name never lingers in the breakdown. Fixing the category of a single item moves its purchase history too.
 
+### 📊 Cards for your Home Assistant dashboards
+* **Home Organizer on any dashboard** — Six cards sit in Home Assistant's own **Add card** list: *Shopping list*, *Spending*, *Expiring soon*, *Home at a glance*, *Price watch* and *Where is it?*. You see the house without opening the panel.
+* **Always up to date** — A card redraws by itself the moment something changes in the house: a receipt approved, an item used up, a thing ticked off on another phone. There is no refresh button because there is nothing to refresh.
+* **Tick it off from the dashboard** — Mark a product bought straight on the *Shopping list* card. The bin takes it off the list **without deleting it**: the item stays in the house and comes back to the list by itself the next time it runs out.
+* **In your language and your theme** — Each card speaks the language you chose in Home Organizer, right to left included, and follows Home Assistant's light or dark theme.
+
 ### 👨‍🍳 The Cookbook
 * **A real recipe book** — Chapters, pages that turn, and your own photo of the finished dish on the plate.
 * **Cooks from your inventory** — Ask what you can make and the assistant builds the dish out of what is actually on your shelves, not a recipe you cannot cook tonight. It tells you what you are missing; water, salt, oil and pepper are assumed to be in the house.
@@ -262,7 +268,7 @@ The panel also **remembers the screen you were on**. Refresh the page, or answer
 
 ### 1. Personalizing Your Settings (Language & Themes)
 Click the **Gear Icon (⚙️)** in the top right corner of the navigation bar.
-* **Language:** Select your preferred language and the entire interface—including text direction (LTR/RTL)—will instantly adapt.
+* **Language:** Select your preferred language and the entire interface—including text direction (LTR/RTL)—will instantly adapt. The choice is saved **for your Home Assistant user**, not for the device: your phone, your tablet and your dashboard cards all follow it, and everyone else in the house keeps their own. The first time you open Home Organizer it starts in your Home Assistant language, when it has that language, and in English otherwise.
 * **Theme:** Choose between a sleek **Dark Theme** or a clean **Light Theme**.
 
 <p align="center">
@@ -399,8 +405,35 @@ Open the **⊕** menu and choose **My Recipes**. A brand new install already has
 
 Both are shown in the installation video and written out step by step there: [Part 3: Make HO-AI your assistant](#part-3-make-ho-ai-your-assistant) and [Part 5: HO_Mind_AI, the Android app](#part-5-ho_mind_ai-the-android-app-optional).
 
+### 9. Home Organizer cards on your dashboards
+
+There are two ways to put a card on a dashboard. Both give you the same card.
+
+**From the dashboard itself**
+1. Open the dashboard and turn on editing (the pencil, or ⋮ ▸ **Edit dashboard**).
+2. Press **Add card** and type **Home Organizer** in the search box.
+3. Pick a card. Each one shows a live preview with your own data. There is nothing to set up, so press **Save**.
+
+**From Home Organizer**
+Open the **gear menu (⚙️)** ▸ **Dashboard cards**. Choose the card, the dashboard and the view, then press **Add to dashboard**.
+* Only a Home Assistant **administrator** can change a dashboard, so this screen is for them.
+* Dashboards written in YAML are not listed, because they can only be changed in their file.
+* Home Assistant's automatic dashboard has to be taken over first: open it, choose **Edit dashboard** and **take control**, then come back.
+
+**The six cards**
+| Card | What it shows |
+|---|---|
+| Shopping list | What is left to buy, by category. ✓ marks it bought; the bin takes it off the list (with undo). The **⋮** menu marks everything bought or clears the list, and asks first. |
+| Spending | The monthly spending chart from the home screen, by category. |
+| Expiring soon | How many things expire in the next 30 days and how many already have. Tap to see the list, with each item's own picture and where it is. |
+| Home at a glance | The home screen's counts and what needs attention. |
+| Price watch | Products whose price went up since you last bought them. |
+| Where is it? | Search the house and see which shelf a thing is on. |
+
+> **Cards missing from *Add card* after an update?** Restart Home Assistant, then refresh the browser page (Ctrl+F5, or pull down in the app). The card list is read when the page loads.
+
 ## 🌍 Languages
-Home Organizer is available in **7 languages**: English, Hebrew (עברית), Italian, Spanish, French, Arabic (العربية), and Russian (Русский). This covers the panel itself, the locations wizard, and the AI's own replies — including full right-to-left (RTL) layout for Hebrew and Arabic.
+Home Organizer is available in **7 languages**: English, Hebrew (עברית), Italian, Spanish, French, Arabic (العربية), and Russian (Русский). This covers the panel itself, the locations wizard, the dashboard cards, and the AI's own replies — including full right-to-left (RTL) layout for Hebrew and Arabic. Each Home Assistant user has their own language, on every device they use.
 
 **Your own room names are never translated.** The language setting changes the app; it does not rewrite what you called your rooms. Whatever language you were in when a room was created is the language it keeps.
 

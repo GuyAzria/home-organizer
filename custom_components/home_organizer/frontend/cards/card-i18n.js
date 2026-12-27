@@ -37,8 +37,15 @@
 //   2026-12-15, same release: with no language picked in Home Organizer,
 //   pickLanguage uses the panel's own rule (defaultUiLanguage), which the
 //   panel itself now follows on a first open as well.
+//
+//   2026-12-27, same release: a card shows the language its Home Assistant
+//   USER picked in Home Organizer, on any device - read once per page from
+//   Home Assistant's per-user store (organizer-state.js, readUserLanguage),
+//   then this device's copy, then the first-open rule. A card only reads it;
+//   saving a language is the panel's.
 
-import { StateMixin, defaultUiLanguage } from '../organizer-state.js?v=10.11.123';
+import { StateMixin, defaultUiLanguage, knownUserLanguage, readUserLanguage }
+  from '../organizer-state.js?v=10.11.123';
 
 const STATIC = '/home_organizer_static';
 
@@ -57,11 +64,13 @@ export function assetUrl(path) {
   return `${STATIC}/${path}?v=${encodeURIComponent(stamp)}`;
 }
 
-// changeLanguage is silenced because parseCSV ends by applying the PANEL's
-// language to the panel's shell, which does not exist here; nothing is ever
-// written back to the user's stored language from a card.
+// showLanguage and syncUserLanguage are silenced because parseCSV ends by
+// applying the PANEL's language to the panel's shell, which does not exist
+// here, and by reading the user's saved one for the panel; nothing is ever
+// written to the user's language, or this device's copy of it, from a card.
 class TranslationReader extends StateMixin(class {}) {
-  changeLanguage() { }
+  showLanguage() { }
+  syncUserLanguage() { }
   render() { }
 }
 
@@ -111,13 +120,34 @@ function wantedLanguages(haLanguage) {
   return [pickedLanguage(), ha].filter(Boolean);
 }
 
-// The language picked in Home Organizer when the table has it; else the
-// panel's own rule for a device where none is picked (defaultUiLanguage), so
-// a card never opens in a different language than the panel would.
-export function pickLanguage(haLanguage, langs) {
-  const picked = pickedLanguage();
-  if (picked && langs.indexOf(picked) !== -1) return picked;
+// The language the user picked in Home Organizer, when the table has it:
+// their saved one (only a card has the hass to know it; the card picker has
+// none), else this device's copy. Else the panel's own rule for a device
+// where none is picked (defaultUiLanguage), so a card never opens in a
+// different language than the panel would.
+export function pickLanguage(haLanguage, langs, hass) {
+  for (const lang of [knownUserLanguage(hass), pickedLanguage()]) {
+    if (lang && langs.indexOf(lang) !== -1) return lang;
+  }
   return defaultUiLanguage(haLanguage, langs);
+}
+
+// The user's saved language, read for the cards. Waited for at most waitMs,
+// so a slow or silent connection delays a card's first draw by that much and
+// no more; an answer that comes later is applied at the next redraw. null
+// when it could not be read: the card falls back as above.
+let readWarned = false;
+export function loadUserLanguage(hass, waitMs = 2500) {
+  const read = readUserLanguage(hass).catch(err => {
+    if (!readWarned) {
+      readWarned = true;
+      console.warn('[Home Organizer] the language saved for this user could not be read:', err);
+    }
+    return null;
+  });
+  let timer = null;
+  const late = new Promise(resolve => { timer = setTimeout(() => resolve(null), waitMs); });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
 
 // Whether the table is worth fetching at all: an English reader needs nothing

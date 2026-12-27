@@ -3,8 +3,8 @@
   "name": "Home Organizer",
   "categories": [
     "productivity_information",
-    "finance",
-    "ai_voice"
+    "appliances_cleaning.cooking",
+    "finance"
   ],
   "codeowners": [
     "@GuyAzria"
